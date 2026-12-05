@@ -58,11 +58,11 @@ enum BrowserTab {
         case .safari: "tell application id \"\(id)\"\nif (count of windows) is 0 then return \"\"\nset t to current tab of front window\nreturn (URL of t) & \"\\n\" & (name of t)\nend tell"
         case .chromium: "tell application id \"\(id)\"\nif (count of windows) is 0 then return \"\"\nset t to active tab of front window\nreturn (URL of t) & \"\\n\" & (title of t)\nend tell"
         }
-        let (output, errorNumber) = await Task.detached(priority: .userInitiated) { () -> (String?, Int?) in
-            var error: NSDictionary?
-            let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
-            return (result?.stringValue, error?[NSAppleScript.errorNumber] as? Int)
-        }.value
+        // NSAppleScript is main-thread only. The script is one short Apple event.
+        var error: NSDictionary?
+        let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
+        let output = result?.stringValue
+        let errorNumber = error?[NSAppleScript.errorNumber] as? Int
         if let errorNumber {
             if errorNumber == -1743 { throw TabError.denied(name) }
             throw TabError.noTab(name)

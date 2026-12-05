@@ -34,29 +34,39 @@ struct MediaTray: View {
                     }
                     .buttonStyle(PressableStyle())
                     .help("Add images, video, or audio")
+                    .accessibilityLabel("Add images, video, or audio")
                 }
                 .padding(.vertical, 1)
             }
 
-            if let id = editing, let index = store.draft.media.firstIndex(where: { $0.id == id }) {
+            if let id = editing, let item = store.draft.media.first(where: { $0.id == id }) {
                 VStack(spacing: 6) {
                     HStack(spacing: 8) {
                         Text("Alt").font(Theme.font(11, .semibold)).foregroundStyle(Theme.textTertiary).frame(width: 52, alignment: .leading)
-                        NotchField(placeholder: "Describe it for people who can't see it", text: $store.draft.media[index].alt, font: Theme.font(13))
-                        if store.services.aiAvailable, store.draft.media[index].kind == .image {
+                        NotchField(placeholder: "Describe it for people who can't see it", text: binding(id, \.alt), font: Theme.font(13))
+                        if store.services.aiAvailable, item.kind == .image {
                             IconButton(symbol: "sparkles", help: "Write alt text with AI", size: 22) { store.runAI(.altText(id)) }
                         }
                     }
                     Divider().overlay(Theme.hairline)
                     HStack(spacing: 8) {
                         Text("Caption").font(Theme.font(11, .semibold)).foregroundStyle(Theme.textTertiary).frame(width: 52, alignment: .leading)
-                        NotchField(placeholder: "Optional", text: $store.draft.media[index].caption, font: Theme.font(13))
+                        NotchField(placeholder: "Optional", text: binding(id, \.caption), font: Theme.font(13))
                     }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 9)
                 .background(Theme.fill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .transition(.notchSwap)
             }
+        }
+    }
+
+    /// Looks the attachment up by id each time, so a removed or reordered item can't be written out of range.
+    private func binding(_ id: UUID, _ keyPath: WritableKeyPath<MediaAttachment, String>) -> Binding<String> {
+        Binding {
+            store.draft.media.first { $0.id == id }?[keyPath: keyPath] ?? ""
+        } set: { value in
+            if let i = store.draft.media.firstIndex(where: { $0.id == id }) { store.draft.media[i][keyPath: keyPath] = value }
         }
     }
 
@@ -114,6 +124,14 @@ struct MediaTile: View {
         .animation(Motion.micro, value: hovering)
         .onTapGesture(perform: tap)
         .help(item.alt.isEmpty ? "\(item.filename). Click to add alt text." : item.alt)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(item.filename), \(item.alt.isEmpty ? "no alt text" : "alt text: \(item.alt)")")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { tap() }
+        .accessibilityAction(named: "Remove") { remove() }
+        .focusable()
+        .onKeyPress(.return) { tap(); return .handled }
+        .onKeyPress(.delete) { remove(); return .handled }
         .task(id: item.localURL) {
             guard let url = item.localURL, item.kind == .image else { return }
             let image = await Task.detached(priority: .userInitiated) { Media.thumbnail(for: url) }.value

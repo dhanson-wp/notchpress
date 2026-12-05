@@ -186,7 +186,11 @@ extension AppStore {
         // A WordPress.com token is shared by every site on that account: keep it while any remain.
         if !sites.contains(where: { $0.credentialKey == site.credentialKey }) { try? services.credentials.delete(for: site.credentialKey) }
         if settings.selectedSiteID == site.id { settings.selectedSiteID = sites.first?.id }
-        if draft.siteID == site.id { draft.siteID = sites.first?.id }
+        if draft.siteID == site.id {
+            if draft.remoteID != nil { draft.remoteID = nil; draft.remoteLink = nil; draft.sync = .local }
+            draft.termIDs = [:]
+            draft.siteID = sites.first?.id
+        }
         if sites.isEmpty { route = .welcome }
     }
 

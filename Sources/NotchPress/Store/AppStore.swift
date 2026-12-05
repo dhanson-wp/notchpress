@@ -69,6 +69,14 @@ final class AppStore {
     var wpcomCandidates: [Site] = []
     var mcpPort: UInt16?
 
+    /// Drafts with a send in flight, so nothing sends the same draft twice.
+    var sending: Set<UUID> = []
+    /// Taxonomies being fetched, as "siteID/slug".
+    var termsLoading: Set<String> = []
+    /// Drafts that went out and must not be saved again by a late autosave.
+    @ObservationIgnored var finished: Set<UUID> = []
+    @ObservationIgnored var retrying = false
+
     @ObservationIgnored var notch: NotchController?
     @ObservationIgnored private var saveWork: DispatchWorkItem?
     @ObservationIgnored var linkPreviewTask: Task<Void, Never>?
@@ -109,7 +117,12 @@ final class AppStore {
 
     func selectSite(_ id: UUID) {
         settings.selectedSiteID = id
+        guard draft.siteID != id else { return }
         withAnimation(Motion.resize) {
+            // Ids belong to the site they came from. A post that already lives on another site becomes
+            // a new post here, and that site's category ids are dropped.
+            if draft.remoteID != nil { draft.remoteID = nil; draft.remoteLink = nil; draft.sync = .local }
+            draft.termIDs = [:]
             draft.siteID = id
             if !formats.contains(draft.format) { draft.format = formats.first ?? .standard }
         }
@@ -168,7 +181,11 @@ final class AppStore {
     /// Call after any edit. Saves to disk shortly after typing stops.
     func touch() {
         draft.updatedAt = Date()
-        if draft.sync == .synced { draft.sync = .modified }
+        // An edited draft is no longer the thing that was queued: it waits for the person to send it.
+        switch draft.sync {
+        case .synced, .queued: draft.sync = .modified
+        case .local, .modified: break
+        }
         saveWork?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.flushSave() }
         saveWork = work
@@ -176,13 +193,18 @@ final class AppStore {
     }
 
     func flushSave() {
+        cancelPendingSave()
+        store(draft)
+    }
+
+    func cancelPendingSave() {
         saveWork?.cancel()
         saveWork = nil
-        store(draft)
     }
 
     /// Saves a draft to disk and the list. Empty drafts that were never sent are dropped instead.
     func store(_ d: Draft) {
+        guard !finished.contains(d.id) else { return }
         if d.isEmpty, d.remoteID == nil {
             if drafts.contains(where: { $0.id == d.id }) {
                 persistence.delete(d)

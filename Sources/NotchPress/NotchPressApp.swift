@@ -56,6 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ))
 
         installStatusItem()
+        installMainMenu()
         KeyboardShortcuts.onKeyUp(for: .toggleNotch) { notch.toggle() }
         KeyboardShortcuts.onKeyUp(for: .grabTab) { store.grabTab() }
         KeyboardShortcuts.onKeyUp(for: .newFromClipboard) { [weak self] in self?.newFromClipboard() }
@@ -169,6 +170,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: "Quit NotchPress", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
         statusItem = item
+    }
+
+    /// A menu-bar app shows no menu bar of its own, but Command-C, V, X, A, and Z are still routed
+    /// through the main menu. Without this, none of them work in any text field.
+    private func installMainMenu() {
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        appItem.submenu = NSMenu()
+        appItem.submenu?.addItem(withTitle: "Quit NotchPress", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        main.addItem(appItem)
+        let editItem = NSMenuItem()
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "z")
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = edit
+        main.addItem(editItem)
+        NSApp.mainMenu = main
     }
 
     @objc private func openNotch() { notch.open(.menu) }

@@ -29,6 +29,9 @@ final class MCPHost: MCPToolHost, @unchecked Sendable {
             d.origin = "mcp"
             d.updatedAt = Date()
             if d.siteID == nil { d.siteID = store.site?.id }
+            // A changed draft is a new thing to approve, and no longer what was queued to retry.
+            if case .queued = d.sync { d.sync = .modified }
+            if store.approvalDraftID == d.id { store.approvalDraftID = nil }
             if store.draft.id == d.id {
                 withAnimation(Motion.resize) { store.draft = d }
                 store.flushSave()
@@ -46,16 +49,32 @@ final class MCPHost: MCPToolHost, @unchecked Sendable {
 
     nonisolated func attachMedia(draftID: UUID, source: MCPMediaSource, alt: String?, caption: String?) async throws -> Draft {
         let file: URL
+        var downloaded: URL?
         switch source {
         case .file(let url):
             file = url
         case .remote(let url):
+            try Self.checkRemote(url)
+            var head = URLRequest(url: url)
+            head.httpMethod = "HEAD"
+            if let (_, response) = try? await URLSession.shared.data(for: head), response.expectedContentLength > Self.maxDownloadBytes {
+                throw MCPHostError.message("That file is too large to attach (over 250 MB).")
+            }
             let (temp, response) = try await URLSession.shared.download(from: url)
+            let size = (try? FileManager.default.attributesOfItem(atPath: temp.path)[.size] as? Int64) ?? 0
+            let type = response.mimeType ?? ""
+            guard size <= Self.maxDownloadBytes, type.hasPrefix("image/") || type.hasPrefix("video/") || type.hasPrefix("audio/") else {
+                try? FileManager.default.removeItem(at: temp)
+                throw MCPHostError.message(size > Self.maxDownloadBytes ? "That file is too large to attach (over 250 MB)." : "That address isn't an image, video, or audio file.")
+            }
             let name = response.suggestedFilename ?? url.lastPathComponent
             let target = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "-" + name)
             try FileManager.default.moveItem(at: temp, to: target)
             file = target
+            downloaded = target
         }
+        defer { if let downloaded { try? FileManager.default.removeItem(at: downloaded) } }
+        if case .file(let url) = source { try Self.checkLocal(url) }
         return try await MainActor.run {
             guard var d = store.draft.id == draftID ? store.draft : store.drafts.first(where: { $0.id == draftID }) else {
                 throw MCPHostError.notFound("No draft with that id.")
@@ -70,6 +89,28 @@ final class MCPHost: MCPToolHost, @unchecked Sendable {
             store.store(d)
             return d
         }
+    }
+
+    private static let maxDownloadBytes: Int64 = 250 * 1024 * 1024
+
+    /// Web addresses only, and never this Mac or the local network.
+    private nonisolated static func checkRemote(_ url: URL) throws {
+        let host = url.host()?.lowercased() ?? ""
+        let isPrivate = host == "localhost" || host.hasSuffix(".local") || host.hasSuffix(".localhost") || host.hasSuffix(".internal")
+            || host.hasPrefix("127.") || host.hasPrefix("10.") || host.hasPrefix("192.168.") || host.hasPrefix("169.254.")
+            || host == "::1" || host == "[::1]" || host.hasPrefix("172.16.") || host.hasPrefix("172.17.") || host.hasPrefix("172.18.") || host.hasPrefix("172.19.")
+            || host.hasPrefix("172.2") || host.hasPrefix("172.30.") || host.hasPrefix("172.31.") || host.hasPrefix("fd") && host.contains(":") || !host.contains(".")
+        guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), !host.isEmpty, !isPrivate else {
+            throw MCPHostError.message("Media can only be fetched from public web addresses.")
+        }
+    }
+
+    /// Files the person keeps in their own folders, not app data such as Messages attachments.
+    private nonisolated static func checkLocal(_ url: URL) throws {
+        let path = url.resolvingSymlinksInPath().path
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let allowed = (path.hasPrefix(home + "/") && !path.hasPrefix(home + "/Library/")) || path.hasPrefix("/tmp/") || path.hasPrefix("/private/tmp/") || path.hasPrefix("/private/var/folders/") || path.hasPrefix("/Volumes/")
+        guard allowed else { throw MCPHostError.message("That file is outside the folders NotchPress attaches from.") }
     }
 
     nonisolated func requestPublish(draftID: UUID) async throws -> MCPPublishOutcome {
@@ -118,9 +159,13 @@ final class MCPController {
         Task {
             do {
                 let port = try await listener.start()
+                // Turned off (or restarted) while starting: this listener is no longer the one in use.
+                guard self.listener === listener else { listener.stop(); return }
                 try endpointFile.write(MCPEndpoint(port: port, token: token))
                 store.mcpPort = port
             } catch {
+                guard self.listener === listener else { return }
+                listener.stop()
                 self.listener = nil
                 store.mcpPort = nil
             }

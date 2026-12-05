@@ -16,6 +16,11 @@ extension AppStore {
     func send() {
         guard !publish.isWorking, !draft.isEmpty else { return }
         guard site != nil else { say("Connect a site first.", isError: true); return }
+        if case .schedule(let date) = draft.intent, date <= Date().addingTimeInterval(30) {
+            say("That time has passed. Pick a new time, or choose Publish now.", isError: true)
+            withAnimation(Motion.resize) { showOptions = true }
+            return
+        }
         flushSave()
         approvalDraftID = nil
         let id = draft.id
@@ -25,10 +30,16 @@ extension AppStore {
     /// Runs the whole send for one draft: uploads, terms, markup, then the post itself.
     @discardableResult
     func send(draftID id: UUID) async -> SendOutcome {
-        guard var d = (draft.id == id ? draft : drafts.first { $0.id == id }), let site = site(id: d.siteID) ?? site else {
-            return .failed("That draft is gone.")
+        guard var d = (draft.id == id ? draft : drafts.first { $0.id == id }) else { return .failed("That draft is gone.") }
+        // Never guess the site: a post id only means something on the site it came from.
+        guard let site = site(id: d.siteID) else {
+            let message = "This draft's site isn't connected any more. Pick a site and send it again."
+            if draft.id == id { withAnimation(Motion.snap) { publish = .failed(message: message) } }
+            return .failed(message)
         }
-        d.siteID = site.id
+        guard !sending.contains(id) else { return .failed("This post is already being sent.") }
+        sending.insert(id)
+        defer { sending.remove(id) }
         let inComposer = { self.draft.id == id }
         func progress(_ label: String, _ value: Double? = nil) {
             if inComposer() { withAnimation(Motion.snap) { publish = .working(label: label, progress: value) } }
@@ -90,7 +101,9 @@ extension AppStore {
             // 3. Markup and the post.
             let content = BlockSerializer.content(for: d, site: site)
             let featured = d.featuredMediaID.flatMap { fid in d.media.first { $0.id == fid }?.remoteID }
-            let payload = PostPayloadBuilder.payload(for: d, site: site, content: content, termIDs: termIDs, featuredMediaID: featured)
+            var payload = PostPayloadBuilder.payload(for: d, site: site, content: content, termIDs: termIDs, featuredMediaID: featured)
+            // Updating a post that has a featured image NotchPress didn't set: leave it alone.
+            if d.remoteID != nil, featured == nil { payload.featuredMedia = nil }
             let remote: RemotePost
             if let existing = d.remoteID { remote = try await client.updatePost(id: existing, payload) }
             else { remote = try await client.createPost(payload) }
@@ -135,6 +148,8 @@ extension AppStore {
         // A post that went out is finished here: it lives on the site now.
         let keepLocal = d.intent == .draft
         if !keepLocal {
+            cancelPendingSave()
+            finished.insert(d.id)
             persistence.delete(d)
             drafts.removeAll { $0.id == d.id }
         }
@@ -159,9 +174,15 @@ extension AppStore {
 
     /// Tries again for drafts that couldn't reach their site.
     func retryQueued() {
-        let waiting = drafts.filter { if case .queued = $0.sync { true } else { false } }
-        guard !waiting.isEmpty, !publish.isWorking else { return }
+        // The draft in the composer is the person's to send. Everything else that's waiting gets one pass at a time.
+        let waiting = drafts.filter { d in
+            guard d.id != draft.id, !sending.contains(d.id) else { return false }
+            if case .queued = d.sync { return true } else { return false }
+        }
+        guard !waiting.isEmpty, !retrying else { return }
+        retrying = true
         Task {
+            defer { retrying = false }
             for d in waiting { await send(draftID: d.id) }
         }
     }
@@ -170,9 +191,11 @@ extension AppStore {
 
     func loadTerms(_ taxonomy: TaxonomyInfo, search: String? = nil) {
         guard let site else { return }
-        if search == nil, knownTerms[site.id]?[taxonomy.slug] != nil { return }
-        if search == nil { knownTerms[site.id, default: [:]][taxonomy.slug] = knownTerms[site.id]?[taxonomy.slug] ?? [] }
+        let key = "\(site.id)/\(taxonomy.slug)"
+        if search == nil, knownTerms[site.id]?[taxonomy.slug] != nil || termsLoading.contains(key) { return }
+        if search == nil { termsLoading.insert(key) }
         Task {
+            defer { if search == nil { termsLoading.remove(key) } }
             guard let client = try? services.client(for: site),
                   let terms = try? await client.terms(in: taxonomy, search: search, perPage: search == nil ? 100 : 20) else { return }
             var merged = knownTerms[site.id]?[taxonomy.slug] ?? []
@@ -214,6 +237,17 @@ extension AppStore {
         d.excerpt = post.excerpt
         d.sticky = post.sticky
         d.termIDs = post.termIDs
+        // Carry over what the post already has, so sending an edit doesn't blank it.
+        let caps = site.capabilities
+        d.seoTitle = post.meta[WPKeys.seoTitle]?.stringValue ?? ""
+        d.seoDescription = post.meta[WPKeys.seoDescription]?.stringValue ?? ""
+        d.social.message = post.meta[WPKeys.publicizeMessage]?.stringValue ?? ""
+        if let on = post.meta[WPKeys.publicizeEnabled]?.boolValue { d.social.enabled = on }
+        if let access = post.meta[WPKeys.newsletterAccess]?.stringValue.flatMap(NewsletterAccess.init(rawValue:)) { d.newsletter.access = access }
+        if let skip = post.meta[WPKeys.dontEmailSubscribers]?.boolValue { d.newsletter.sendEmail = !skip }
+        d.activityPub.contentWarning = post.meta[WPKeys.activityPubContentWarning]?.stringValue ?? ""
+        if let v = post.meta[WPKeys.activityPubVisibility]?.stringValue, let visibility = ActivityPubOptions.Visibility(rawValue: v) { d.activityPub.visibility = visibility }
+        for field in caps.metaFields { if let value = post.meta[field.key] { d.meta[field.key] = value } }
         result.apply(to: &d, siteID: site.id)
         d.intent = switch post.status {
         case "future": .schedule(post.date ?? Date().addingTimeInterval(3600))

@@ -59,6 +59,7 @@ struct GrowingTextView: NSViewRepresentable {
             tv.setSelectedRange(NSRange(location: min(selection.location, (text as NSString).length), length: 0))
         }
         apply(to: tv, context: context)
+        tv.isEditable = context.environment.isEnabled
         if context.coordinator.lastFocusToken != focusToken {
             context.coordinator.lastFocusToken = focusToken
             DispatchQueue.main.async { tv.window?.makeFirstResponder(tv) }

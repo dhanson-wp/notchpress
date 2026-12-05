@@ -50,7 +50,9 @@ struct TermMenu: View {
 
     var body: some View {
         Menu {
-            if known.isEmpty { Text("Loading…") }
+            if known.isEmpty {
+                Text(store.site.map { store.termsLoading.contains("\($0.id)/\(taxonomy.slug)") } == true ? "Loading…" : "Nothing here yet")
+            }
             ForEach(known) { term in
                 Button { toggle(term.id) } label: {
                     if selected.contains(term.id) { Label(term.name, systemImage: "checkmark") } else { Text(term.name) }

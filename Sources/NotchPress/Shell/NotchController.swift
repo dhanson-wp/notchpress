@@ -13,6 +13,10 @@ final class NotchController {
     private var orderOutWork: DispatchWorkItem?
     private var peekWork: DispatchWorkItem?
     private var dragPasteboardCount = NSPasteboard(name: .drag).changeCount
+    /// Bumped by every open and close, so a deferred phase change can tell it has been overtaken.
+    private var generation = 0
+    /// Set when the notch closes with the pointer still on it, so it doesn't spring straight back open.
+    private var ignoreHoverUntilExit = false
     /// Set while a sheet, menu, or file picker owned by the notch is up, so losing focus doesn't close it.
     var holdOpen = false
     /// Whether resting the pointer on the notch opens it. Clicking always does.
@@ -64,8 +68,11 @@ final class NotchController {
         let passive = reason == .hover || reason == .drag || reason == .notice
         model.engaged = !passive
         showPanel(interactive: true)
+        generation += 1
+        let mine = generation
         // Let the view render its resting state in the fresh window before it springs open.
         DispatchQueue.main.async { [self] in
+            guard generation == mine else { return }
             withAnimation(passive ? Motion.open : Motion.openQuick) { model.phase = .expanded }
             if !passive { takeKeyboard(reason) }
         }
@@ -82,14 +89,17 @@ final class NotchController {
 
     func close() {
         hoverOpenWork?.cancel(); hoverCloseWork?.cancel()
+        generation += 1
         guard model.phase != .collapsed else { return }
+        ignoreHoverUntilExit = sensor.frame.insetBy(dx: -3, dy: -3).contains(NSEvent.mouseLocation)
         withAnimation(Motion.close) {
             model.phase = .collapsed
             model.isDropTargeted = false
         }
         model.engaged = false
         model.peekMessage = nil
-        if panel.isKeyWindow { panel.resignKey() }
+        // Stop taking keystrokes at once, even while the closing animation plays.
+        panel.makeFirstResponder(nil)
         scheduleOrderOut()
         onClosed?()
     }
@@ -108,7 +118,10 @@ final class NotchController {
         }
         orderOutWork?.cancel(); peekWork?.cancel()
         showPanel(interactive: false)
+        generation += 1
+        let mine = generation
         DispatchQueue.main.async { [self] in
+            guard generation == mine else { return }
             withAnimation(Motion.peek) {
                 model.peekMessage = message
                 model.phase = .peek
@@ -166,11 +179,13 @@ final class NotchController {
     // MARK: Hover
 
     private func pointerReachedNotch() {
-        guard model.phase == .collapsed, hoverOpens() else { return }
+        guard model.phase == .collapsed, hoverOpens(), !ignoreHoverUntilExit else { return }
         hoverOpenWork?.cancel()
         showPanel(interactive: false)
+        generation += 1
+        let mine = generation
         DispatchQueue.main.async { [self] in
-            guard model.phase == .collapsed else { return }
+            guard generation == mine, model.phase == .collapsed else { return }
             withAnimation(Motion.peek) { model.phase = .peek }
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
         }
@@ -183,7 +198,9 @@ final class NotchController {
     }
 
     private func pointerLeftNotch() {
+        ignoreHoverUntilExit = false
         hoverOpenWork?.cancel()
+        if model.phase == .collapsed { generation += 1; scheduleOrderOut() }
         if model.phase == .peek, model.peekMessage == nil, !model.dragInFlight { close() }
     }
 
@@ -240,8 +257,10 @@ final class NotchController {
         guard model.phase == .collapsed else { return }
         orderOutWork?.cancel()
         showPanel(interactive: true)
+        generation += 1
+        let mine = generation
         DispatchQueue.main.async { [self] in
-            guard model.phase == .collapsed, model.dragInFlight else { return }
+            guard generation == mine, model.phase == .collapsed, model.dragInFlight else { return }
             withAnimation(Motion.peek) { model.phase = .peek }
         }
     }
@@ -254,6 +273,8 @@ final class NotchController {
             guard let self else { return }
             self.model.dragInFlight = false
             if self.model.phase == .peek, self.model.peekMessage == nil { self.close() }
+            // Opened for a drag that was dropped somewhere else: get out of the way.
+            else if self.isOpen, self.model.reason == .drag, !self.model.engaged { self.close() }
         }
     }
 

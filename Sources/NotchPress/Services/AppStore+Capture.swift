@@ -177,8 +177,8 @@ extension AppStore {
         case .open:
             notch?.open(.command)
         case .newPost(let request):
-            if let hint = request.site, let match = NotchPressURL.site(matching: hint, in: sites) { selectSite(match.id) }
             if !draft.isEmpty { newDraft() }
+            if let hint = request.site, let match = NotchPressURL.site(matching: hint, in: sites) { selectSite(match.id) }
             var items: [CapturedItem] = []
             if let url = request.url { items.append(.url(url, title: request.title)) }
             if let text = request.text, !text.isEmpty { items.append(.text(text)) }
@@ -206,6 +206,10 @@ extension AppStore {
             notch?.open(.command)
         case .shot(let shot):
             guard !sites.isEmpty else { return }
+            // Any app or web page can open a notchpress:// link, so only offer real media files,
+            // and say exactly which file it is.
+            if let file = shot.localFile, Media.kind(for: file) == nil || !FileManager.default.fileExists(atPath: file.path) { return }
+            if shot.localFile == nil, shot.mediaURL == nil { return }
             withAnimation(Motion.resize) {
                 shotOffer = ShotOffer(localURL: shot.localFile, remoteID: shot.mediaID, remoteURL: shot.mediaURL, siteHint: shot.site,
                                       isRecording: shot.kind == .recording, width: shot.width, height: shot.height)
@@ -229,7 +233,11 @@ extension AppStore {
             localCopy = try? persistence.importMedia(from: file, draftID: draft.id)
         }
         // The tool that made it may have already uploaded it. Reuse that when it's the same site.
-        let sameSite = offer.siteHint.flatMap { NotchPressURL.site(matching: $0, in: sites) }?.id == site?.id
+        // Only when the file's address really is on that site: a link can claim anything.
+        let hintMatches = offer.siteHint.flatMap { NotchPressURL.site(matching: $0, in: sites) }?.id == site?.id
+        let remoteHost = offer.remoteURL?.host()?.lowercased() ?? ""
+        let hostIsSites = remoteHost == site?.host.lowercased() || (site?.kind == .wpcom && remoteHost.hasSuffix(".files.wordpress.com"))
+        let sameSite = hintMatches && hostIsSites
         let name = localCopy?.lastPathComponent ?? offer.remoteURL?.lastPathComponent ?? (offer.isRecording ? "recording.mp4" : "screenshot.png")
         var item = MediaAttachment(kind: kind, localURL: localCopy, filename: name, mimeType: Media.mimeType(for: URL(fileURLWithPath: name)),
                                    width: offer.width, height: offer.height)

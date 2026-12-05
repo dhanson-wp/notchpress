@@ -40,6 +40,7 @@ struct NotchHeader: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .help("Posting to \(site.name)")
+            .accessibilityLabel("Posting to \(site.name). Change site.")
         } else {
             Text("NotchPress").font(Theme.font(12, .semibold)).foregroundStyle(Theme.textSecondary)
         }

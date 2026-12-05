@@ -12,10 +12,6 @@ struct ShotOfferBanner: View {
                     AsyncImage(url: file) { phase in
                         if let img = phase.image { img.resizable().scaledToFill() } else { Theme.fill }
                     }
-                } else if let remote = offer.remoteURL, !offer.isRecording {
-                    AsyncImage(url: remote) { phase in
-                        if let img = phase.image { img.resizable().scaledToFill() } else { Theme.fill }
-                    }
                 } else {
                     ZStack { Theme.fill; Image(systemName: "play.rectangle.fill").foregroundStyle(Theme.textSecondary) }
                 }
@@ -25,7 +21,8 @@ struct ShotOfferBanner: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(offer.isRecording ? "Recording ready" : "Screenshot ready").font(Theme.font(13, .semibold)).foregroundStyle(Theme.text)
-                Text(offer.remoteID != nil ? "Already in your media library" : "Will upload when you post").font(Theme.font(11)).foregroundStyle(Theme.textTertiary)
+                Text(detail).font(Theme.font(11)).foregroundStyle(Theme.textTertiary).lineLimit(1).truncationMode(.middle)
+                    .help(offer.localURL?.path ?? offer.remoteURL?.absoluteString ?? "")
             }
             Spacer(minLength: 8)
             if !store.draft.isEmpty {
@@ -38,6 +35,15 @@ struct ShotOfferBanner: View {
         .background(Theme.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .padding(.horizontal, 14)
         .padding(.bottom, 10)
+    }
+
+    /// Names the file, so it's clear what would be posted.
+    private var detail: String {
+        if let file = offer.localURL {
+            let folder = (file.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
+            return "\(file.lastPathComponent) in \(folder)"
+        }
+        return offer.remoteURL?.host() ?? "From your media library"
     }
 }
 

@@ -8,6 +8,16 @@ extension Draft {
         copy.updatedAt = .distantPast
         copy.createdAt = .distantPast
         copy.sync = .local
+        // What the site hands back after a send isn't an edit.
+        copy.remoteID = nil
+        copy.remoteLink = nil
+        for i in copy.media.indices {
+            copy.media[i].state = .local
+            copy.media[i].remoteID = nil
+            copy.media[i].remoteURL = nil
+            copy.media[i].remoteSiteID = nil
+            copy.media[i].videoPressGUID = nil
+        }
         return copy
     }
 }
@@ -50,17 +60,24 @@ struct ComposerView: View {
                 ApprovalBanner(store: store).padding(.horizontal, 16).padding(.bottom, 10).transition(.notchSwap)
             }
 
-            EditorView(store: store)
-                .padding(.horizontal, 18)
+            // While a send is running the post is locked, so nothing typed mid-send can be lost.
+            Group {
+                EditorView(store: store)
+                    .padding(.horizontal, 18)
 
-            TermsBar(store: store)
-                .padding(.horizontal, 18)
-                .padding(.top, 12)
+                TermsBar(store: store)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 12)
+            }
+            .disabled(store.publish.isWorking)
+            .opacity(store.publish.isWorking ? 0.55 : 1)
+            .animation(Motion.micro, value: store.publish.isWorking)
 
             if store.showOptions {
                 OptionsPanel(store: store)
                     .padding(.horizontal, 18)
                     .padding(.top, 12)
+                    .disabled(store.publish.isWorking)
                     .transition(.notchSwap)
             }
 

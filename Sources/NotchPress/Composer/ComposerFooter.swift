@@ -50,6 +50,7 @@ struct ComposerFooter: View {
         .fixedSize()
         .disabled(store.aiBusy != nil)
         .help(store.aiBusy ?? "AI actions")
+        .accessibilityLabel(store.aiBusy ?? "AI actions")
     }
 
     @ViewBuilder private var trailingStatus: some View {
@@ -147,6 +148,7 @@ struct SendButton: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .help("Choose what the button does")
+            .accessibilityLabel("Choose what the send button does")
         }
         .background(background, in: Capsule())
         .opacity(canSend || store.publish != .idle ? 1 : 0.45)

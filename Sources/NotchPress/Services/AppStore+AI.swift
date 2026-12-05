@@ -46,7 +46,7 @@ extension AppStore {
                     let fixed = try await actions.proofread(original)
                     guard draft.id == id, draft.body == original else { return }
                     if fixed == original { say("Looks clean. Nothing to fix.") }
-                    else { withAnimation(Motion.resize) { draft.body = fixed }; say("Proofread. Undo with Command-Z.") }
+                    else { withAnimation(Motion.resize) { draft.body = fixed }; say("Proofread.") }
                 case .summarizeLink:
                     guard let preview = draft.linkPreview ?? draft.linkURL.map({ LinkPreview(url: $0) }) else { return }
                     let summary = try await actions.summarizeLink(preview: preview, pageText: nil)
@@ -75,7 +75,8 @@ extension AppStore {
         guard let data else { return }
         let context = draft.body.isEmpty ? nil : String(draft.body.prefix(500))
         let alt = try await actions.altText(imageData: data, mimeType: "image/jpeg", context: context)
-        guard draft.id == draftID, let index = draft.media.firstIndex(where: { $0.id == mediaID }) else { return }
+        // Don't write over alt text typed while the model was thinking.
+        guard draft.id == draftID, let index = draft.media.firstIndex(where: { $0.id == mediaID }), draft.media[index].alt.isEmpty else { return }
         draft.media[index].alt = alt
     }
 }
