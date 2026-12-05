@@ -32,5 +32,7 @@ let package = Package(
         .testTarget(name: "NPAuthTests", dependencies: ["NPAuth"]),
         .testTarget(name: "NPContentTests", dependencies: ["NPContent"]),
         .testTarget(name: "NPAITests", dependencies: ["NPAI"]),
+        // Talks to a real WordPress site. Skipped unless NP_E2E_SITE is set; see the file header.
+        .testTarget(name: "IntegrationTests", dependencies: ["NPCore", "NPWordPress", "NPAuth", "NPContent"]),
     ]
 )
