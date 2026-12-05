@@ -161,6 +161,8 @@ private struct GeneralSettings: View {
                 }
                 Toggle("Keep recent clipboard items in the notch", isOn: $settings.clipboardTray)
                 Text("Held in memory only. Items marked private by password managers are skipped.").font(.caption).foregroundStyle(.secondary)
+                Toggle("Offer new macOS screenshots in the notch", isOn: $settings.watchScreenshots)
+                Text("Watches your screenshot folder. macOS asks for permission to read it. Not needed if PressShot sends captures over.").font(.caption).foregroundStyle(.secondary)
             }
             Section("Mac") {
                 Toggle("Open NotchPress at login", isOn: $launchAtLogin)
@@ -172,6 +174,7 @@ private struct GeneralSettings: View {
         }
         .formStyle(.grouped)
         .onChange(of: settings.clipboardTray) { _, _ in onChange() }
+        .onChange(of: settings.watchScreenshots) { _, _ in onChange() }
     }
 }
 

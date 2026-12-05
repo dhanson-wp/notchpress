@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let notch = NotchController()
     private let clipboard = ClipboardWatcher()
     private let mcp = MCPController()
+    private let screenshots = ScreenshotWatcher()
     private var statusItem: NSStatusItem?
     private var settingsWindow: SettingsWindowController?
     private var retryTimer: Timer?
@@ -62,6 +63,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         BrowserTab.startTracking()
         clipboard.onChange = { store.clipboard = $0 }
         if store.settings.clipboardTray { clipboard.start() }
+        screenshots.onScreenshot = { file, isRecording in
+            store.handle(.shot(ShotHandoff(localFile: file, kind: isRecording ? .recording : .image)))
+        }
+        if store.settings.watchScreenshots, !DebugHarness.isActive, Self.demoFormat == nil { screenshots.start() }
         if store.settings.mcpEnabled, !DebugHarness.isActive, Self.demoFormat == nil { mcp.start(store: store) }
         NSApp.servicesProvider = self
         NSUpdateDynamicServices()
@@ -144,6 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Applies settings that need more than a stored value.
     func settingsChanged() {
         if store.settings.clipboardTray { clipboard.start() } else { clipboard.stop() }
+        if store.settings.watchScreenshots { screenshots.start() } else { screenshots.stop() }
         if store.settings.mcpEnabled { mcp.start(store: store) } else { mcp.stop(store: store) }
     }
 

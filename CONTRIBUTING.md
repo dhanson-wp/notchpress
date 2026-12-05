@@ -1,0 +1,51 @@
+# Contributing
+
+Thanks for looking. NotchPress is a Swift package with a script that wraps the binary in an app bundle, so every file is plain text and there's no Xcode project to keep in sync.
+
+## Layout
+
+| Target | What lives there |
+|---|---|
+| `NPCore` | Shared models: `Site`, `Draft`, `SiteCapabilities`. No networking, no UI. |
+| `NPWordPress` | The REST client: discovery, posts, media, terms, Jetpack fields. |
+| `NPAuth` | WordPress.com OAuth, Application Passwords, Keychain. |
+| `NPContent` | Block markup in both directions, link previews, capture rules, the URL scheme. |
+| `NPAI` | AI providers, composer actions, the MCP server. |
+| `NotchPress` | The app: notch panel (`Shell/`), state (`Store/`), views (`Composer/`), wiring (`Services/`). |
+
+The library targets have no UI and are covered by tests with stubbed networking. Keep new logic there when you can.
+
+## Build and test
+
+```bash
+./build.sh --debug --open
+swift test --scratch-path ~/Library/Developer/NotchPress/build
+```
+
+To run the live checks against a real site (a local [Studio](https://developer.wordpress.com/studio/) site works well):
+
+```bash
+NP_E2E_SITE=http://localhost:8881 NP_E2E_USER=admin NP_E2E_PASS_FILE=/path/to/app-password.txt swift test --filter IntegrationTests --scratch-path ~/Library/Developer/NotchPress/build
+```
+
+They create a few drafts and one upload, then delete them.
+
+## Looking at the UI without a site
+
+```bash
+~/Applications/NotchPress.app/Contents/MacOS/NotchPress --demo link --open
+```
+
+`--demo <format>` uses a made-up site and throwaway storage. Add `--demo-options` to open the publishing options.
+
+## House rules
+
+- **Motion comes from `Shell/Motion.swift`.** Don't write a one-off animation in a view. Springs for the notch shell, the shared ease-out curve inside it, exits faster than entrances, nothing scaled from zero, and Reduce Motion respected.
+- **Only show what the site supports.** Every Jetpack, ActivityPub, or custom-field control is gated on `SiteCapabilities`.
+- **Secrets go in the Keychain** through `CredentialStore`, never in `UserDefaults`, files, logs, or error messages.
+- **Plain language** in everything a person reads. Sentence case. No jargon in error messages: say what happened and what to do.
+- **No GPL code.** boring.notch and similar apps are design references only.
+
+## Not here yet
+
+The Share menu extension and Shortcuts actions need an Xcode project (app extensions and App Intents metadata). Notarized releases, auto-update, and a Homebrew cask come with that.
