@@ -66,7 +66,7 @@ final class NotchController {
         showPanel(interactive: true)
         // Let the view render its resting state in the fresh window before it springs open.
         DispatchQueue.main.async { [self] in
-            withAnimation(Motion.open) { model.phase = .expanded }
+            withAnimation(passive ? Motion.open : Motion.openQuick) { model.phase = .expanded }
             if !passive { takeKeyboard(reason) }
         }
         if reason == .notice {
@@ -179,7 +179,7 @@ final class NotchController {
             self.open(.hover)
         }
         hoverOpenWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.14, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Motion.hoverDwell, execute: work)
     }
 
     private func pointerLeftNotch() {
@@ -209,7 +209,7 @@ final class NotchController {
                 if self.isOpen, !self.model.engaged, !self.holdOpen, !self.pointerIsOverShape(padding: 28) { self.close() }
             }
             hoverCloseWork = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.32, execute: work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + Motion.hoverGrace, execute: work)
         }
     }
 

@@ -46,7 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notch.onClosed = { store.flushSave() }
 
         notch.install(root: NotchRootView(
-            model: notch.model, expandedWidth: 600,
+            model: notch.model, expandedWidth: 640,
             onDismiss: { notch.close() },
             onDragEnter: { notch.open(.drag) },
             onDrop: { store.handleDrop($0) },

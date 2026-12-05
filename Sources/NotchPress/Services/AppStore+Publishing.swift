@@ -139,9 +139,9 @@ extension AppStore {
             drafts.removeAll { $0.id == d.id }
         }
         let message: PeekMessage = switch outcome {
-        case .scheduled(let date): PeekMessage(symbol: "clock.fill", text: "Scheduled for \(date.formatted(date: .abbreviated, time: .shortened))", tone: .success)
-        case .savedAsDraft: PeekMessage(symbol: "checkmark.circle.fill", text: "Draft saved to \(site.host)", tone: .success)
-        default: PeekMessage(symbol: "checkmark.circle.fill", text: "Posted to \(site.host)", tone: .success)
+        case .scheduled(let date): PeekMessage(symbol: "clock.fill", text: "Scheduled", tone: .success, detail: date.formatted(date: .abbreviated, time: .shortened))
+        case .savedAsDraft: PeekMessage(symbol: "checkmark.circle.fill", text: "Draft saved", tone: .success, detail: site.host)
+        default: PeekMessage(symbol: "checkmark.circle.fill", text: "Published", tone: .success, detail: site.host)
         }
         guard inComposer else { notch?.peek(message); return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [self] in
@@ -153,7 +153,7 @@ extension AppStore {
             }
             publish = .idle
             notch?.close()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [self] in notch?.peek(message, for: 2.4) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [self] in notch?.peek(message, for: 2.6) }
         }
     }
 
@@ -241,7 +241,7 @@ extension AppStore {
                 // A scheduled post keeps its future date unless the date moves to now.
                 payload.dateGMT = Self.gmtString(Date())
                 _ = try await services.client(for: site).updatePost(id: post.id, payload)
-                notch?.peek(PeekMessage(symbol: "checkmark.circle.fill", text: "Posted to \(site.host)", tone: .success))
+                notch?.peek(PeekMessage(symbol: "checkmark.circle.fill", text: "Published", tone: .success, detail: site.host), for: 2.6)
                 loadPosts()
             } catch {
                 say((error as? LocalizedError)?.errorDescription ?? error.localizedDescription, isError: true)

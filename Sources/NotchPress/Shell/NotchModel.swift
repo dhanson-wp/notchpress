@@ -42,4 +42,6 @@ struct PeekMessage: Equatable, Identifiable {
     var symbol: String
     var text: String
     var tone: Tone = .neutral
+    /// When set, the message sits in the strip beside the camera housing: text on the left, this on the right.
+    var detail: String?
 }
