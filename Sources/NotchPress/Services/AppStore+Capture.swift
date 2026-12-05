@@ -117,12 +117,14 @@ extension AppStore {
         panel.canChooseDirectories = false
         panel.allowedContentTypes = [.image, .movie, .audio]
         panel.prompt = "Attach"
-        notch?.holdOpen = true
+        // The notch floats above every window, so it steps aside while the file picker is up
+        // and comes back when the choice is made.
+        flushSave()
+        notch?.close()
         NSApp.activate(ignoringOtherApps: true)
         panel.begin { [weak self] response in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                self.notch?.holdOpen = false
                 if response == .OK { self.attach(fileURLs: panel.urls) }
                 self.notch?.open(.command)
             }
