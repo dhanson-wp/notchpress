@@ -13,7 +13,11 @@ final class NotchModel {
     }
 
     /// Why the notch opened, which decides how eagerly it closes again.
-    enum OpenReason: Equatable { case hover, hotkey, drag, command, menu }
+    enum OpenReason: Equatable {
+        case hover, hotkey, drag, command, menu
+        /// Something arrived that the person should see. Opens without taking the keyboard.
+        case notice
+    }
 
     var phase: Phase = .collapsed
     var reason: OpenReason = .hover

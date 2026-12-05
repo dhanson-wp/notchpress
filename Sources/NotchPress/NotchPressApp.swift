@@ -1,9 +1,18 @@
 import AppKit
+import KeyboardShortcuts
+import NPAI
+import NPContent
+import NPCore
 import SwiftUI
 
 @main
 enum NotchPressMain {
-    static func main() {
+    static func main() async {
+        // Launched by an AI app as a stdio MCP server: bridge to the running app and never show UI.
+        if CommandLine.arguments.contains("--mcp") {
+            let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+            await MCPStdioBridge.run(version: version)
+        }
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
@@ -12,46 +21,138 @@ enum NotchPressMain {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let notch = NotchController()
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        let notch = self.notch
-        let model = notch.model
-        notch.install(root: NotchRootView(model: model, expandedWidth: 580, onDismiss: { notch.close() }, header: {
-            HStack { Text("derekhanson.blog").font(Theme.label).foregroundStyle(Theme.textSecondary); Spacer(); Text("Draft").font(Theme.label).foregroundStyle(Theme.textTertiary) }
-                .padding(.horizontal, 18)
-        }, content: {
-            SpikeComposer(engage: { notch.engage() })
-        }))
-        if CommandLine.arguments.contains("--focus-test") {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { notch.open(.hotkey) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
-                let key = NSApp.keyWindow
-                let responder = key?.firstResponder
-                print("keyWindow=\(key.map { String(describing: type(of: $0)) } ?? "nil") firstResponder=\(responder.map { String(describing: type(of: $0)) } ?? "nil") appActive=\(NSApp.isActive) frontmost=\(NSWorkspace.shared.frontmostApplication?.localizedName ?? "?")")
-                if let tv = responder as? NSTextView { tv.insertText("typed", replacementRange: tv.selectedRange()); print("text=\(tv.string)") }
-                exit(0)
-            }
-        }
-    }
+extension KeyboardShortcuts.Name {
+    static let toggleNotch = Self("toggleNotch", default: .init(.n, modifiers: [.control, .option]))
+    static let grabTab = Self("grabTab", default: .init(.l, modifiers: [.control, .option]))
+    static let newFromClipboard = Self("newFromClipboard")
 }
 
-private struct SpikeComposer: View {
-    var engage: () -> Void
-    @State private var text = ""
-    @FocusState private var focused: Bool
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            TextField("What's on your mind?", text: $text, axis: .vertical)
-                .textFieldStyle(.plain)
-                .font(Theme.body)
-                .foregroundStyle(Theme.text)
-                .lineLimit(3...8)
-                .focused($focused)
-            HStack { Spacer(); Text("Publish").font(Theme.label).padding(.horizontal, 14).padding(.vertical, 7).background(Theme.accent, in: Capsule()).foregroundStyle(.white) }
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let store = AppStore()
+    private let notch = NotchController()
+    private let clipboard = ClipboardWatcher()
+    private let mcp = MCPController()
+    private var statusItem: NSStatusItem?
+    private var settingsWindow: SettingsWindowController?
+    private var retryTimer: Timer?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let store = store, notch = notch
+        store.services = Services(settings: store.settings)
+        store.services.showSettings = { [weak self] tab in self?.showSettings(tab) }
+        store.notch = notch
+        notch.hoverOpens = { store.settings.hoverOpens }
+        notch.onOpened = { _ in store.focusToken += 1 }
+        notch.onClosed = { store.flushSave() }
+
+        notch.install(root: NotchRootView(
+            model: notch.model, expandedWidth: 600,
+            onDismiss: { notch.close() },
+            onDragEnter: { notch.open(.drag) },
+            onDrop: { store.handleDrop($0) },
+            header: { NotchHeader(store: store) },
+            content: { NotchContent(store: store) }
+        ))
+
+        installStatusItem()
+        KeyboardShortcuts.onKeyUp(for: .toggleNotch) { notch.toggle() }
+        KeyboardShortcuts.onKeyUp(for: .grabTab) { store.grabTab() }
+        KeyboardShortcuts.onKeyUp(for: .newFromClipboard) { [weak self] in self?.newFromClipboard() }
+
+        BrowserTab.startTracking()
+        clipboard.onChange = { store.clipboard = $0 }
+        if store.settings.clipboardTray { clipboard.start() }
+        if store.settings.mcpEnabled { mcp.start(store: store) }
+        NSApp.servicesProvider = self
+        NSUpdateDynamicServices()
+
+        store.refreshStaleSites()
+        store.retryQueued()
+        retryTimer = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { _ in MainActor.assumeIsolated { store.retryQueued() } }
+
+        if CommandLine.arguments.contains("--open") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { notch.open(.notice) }
+        } else if store.sites.isEmpty, !store.settings.hasSeenWelcome {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { notch.open(.notice) }
         }
-        .padding(20)
-        .onAppear { focused = true }
-        .simultaneousGesture(TapGesture().onEnded { engage() })
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        store.flushSave()
+        mcp.stop(store: store)
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            if url.isFileURL { store.ingest([.file(url)]); notch.open(.command); continue }
+            if let command = NotchPressURL.parse(url) { store.handle(command) }
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        notch.open(.command)
+        return false
+    }
+
+    /// Applies settings that need more than a stored value.
+    func settingsChanged() {
+        if store.settings.clipboardTray { clipboard.start() } else { clipboard.stop() }
+        if store.settings.mcpEnabled { mcp.start(store: store) } else { mcp.stop(store: store) }
+    }
+
+    // MARK: Menu bar
+
+    private func installStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled", accessibilityDescription: "NotchPress")
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Open NotchPress", action: #selector(openNotch), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "New Post", action: #selector(newPost), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Grab Current Browser Tab", action: #selector(grabTab), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "New Post from Clipboard", action: #selector(newFromClipboard), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit NotchPress", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        item.menu = menu
+        statusItem = item
+    }
+
+    @objc private func openNotch() { notch.open(.menu) }
+    @objc private func newPost() { store.newDraft(); notch.open(.menu) }
+    @objc private func grabTab() { store.grabTab() }
+    @objc private func openSettings() { showSettings(.sites) }
+
+    @objc private func newFromClipboard() {
+        let pb = NSPasteboard.general
+        var items: [CapturedItem] = []
+        if let text = pb.string(forType: .string), !text.isEmpty { items.append(.text(text)) }
+        else if let png = Media.pngData(from: pb) { items.append(.imageData(png, suggestedName: nil)) }
+        guard !items.isEmpty else { notch.open(.menu); return }
+        store.ingest(items, startNew: true)
+        notch.open(.command)
+    }
+
+    func showSettings(_ tab: SettingsTab) {
+        if settingsWindow == nil {
+            settingsWindow = SettingsWindowController(store: store) { [weak self] in self?.settingsChanged() }
+        }
+        notch.close()
+        settingsWindow?.show(tab)
+    }
+
+    // MARK: Services menu
+
+    @objc func quoteSelection(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
+        guard let text = pboard.string(forType: .string), !text.isEmpty else { return }
+        store.handle(.quote(QuoteRequest(text: text)))
+    }
+
+    @objc func newPostFromSelection(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
+        let files = (pboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
+        if !files.isEmpty { store.ingest(files.map { .file($0) }, startNew: true); notch.open(.command); return }
+        guard let text = pboard.string(forType: .string), !text.isEmpty else { return }
+        store.ingest([.text(text)], startNew: true)
+        notch.open(.command)
     }
 }

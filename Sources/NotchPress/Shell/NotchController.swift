@@ -57,16 +57,26 @@ final class NotchController {
         hoverOpenWork?.cancel(); hoverCloseWork?.cancel(); orderOutWork?.cancel(); peekWork?.cancel()
         model.peekMessage = nil
         guard model.phase != .expanded else {
-            if reason != .hover { takeKeyboard(reason) }
+            if reason != .hover, reason != .drag, reason != .notice { model.engaged = true; takeKeyboard(reason) }
             return
         }
         model.reason = reason
-        model.engaged = reason != .hover && reason != .drag
+        let passive = reason == .hover || reason == .drag || reason == .notice
+        model.engaged = !passive
         showPanel(interactive: true)
         // Let the view render its resting state in the fresh window before it springs open.
         DispatchQueue.main.async { [self] in
             withAnimation(Motion.open) { model.phase = .expanded }
-            if reason != .hover && reason != .drag { takeKeyboard(reason) }
+            if !passive { takeKeyboard(reason) }
+        }
+        if reason == .notice {
+            // Left alone, a notice puts itself away.
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, self.isOpen, !self.model.engaged, !self.holdOpen, !self.pointerIsOverShape(padding: 20) else { return }
+                self.close()
+            }
+            peekWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 9, execute: work)
         }
     }
 
