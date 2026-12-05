@@ -28,7 +28,7 @@ extension KeyboardShortcuts.Name {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let store = AppStore()
+    private let store = AppDelegate.makeStore()
     private let notch = NotchController()
     private let clipboard = ClipboardWatcher()
     private let mcp = MCPController()
@@ -75,6 +75,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else if store.sites.isEmpty, !store.settings.hasSeenWelcome {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { notch.open(.notice) }
         }
+    }
+
+    /// `--demo [format]` runs with a made-up site and throwaway storage, for screenshots and design review.
+    private static var demoFormat: PostFormat? {
+        guard let i = CommandLine.arguments.firstIndex(of: "--demo") else { return nil }
+        return CommandLine.arguments.dropFirst(i + 1).first.flatMap(PostFormat.init(rawValue:)) ?? .status
+    }
+
+    private static func makeStore() -> AppStore {
+        guard let format = demoFormat else { return AppStore() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("NotchPressDemo-\(UUID().uuidString)")
+        let defaults = UserDefaults(suiteName: "com.derekhanson.notchpress.demo")!
+        defaults.removePersistentDomain(forName: "com.derekhanson.notchpress.demo")
+        let store = AppStore(settings: AppSettings(defaults: defaults), persistence: Persistence(root: root))
+        var caps = SiteCapabilities()
+        caps.postFormats = [.standard, .status, .link, .gallery, .image, .video, .quote, .aside, .audio]
+        caps.taxonomies = [TaxonomyInfo(slug: "category", name: "Categories", restBase: "categories", hierarchical: true),
+                           TaxonomyInfo(slug: "post_tag", name: "Tags", restBase: "tags", hierarchical: false),
+                           TaxonomyInfo(slug: "place", name: "Places", restBase: "places", hierarchical: false)]
+        caps.hasJetpack = true; caps.hasJetpackSocial = true; caps.hasNewsletter = true; caps.hasJetpackSEO = true; caps.hasActivityPub = true
+        caps.socialConnections = [SocialConnection(id: "1", service: "mastodon", displayName: "@demo"), SocialConnection(id: "2", service: "bluesky", displayName: "demo.blog")]
+        let site = Site(name: "Demo Blog", url: URL(string: "https://demo.blog")!, kind: .selfHosted, apiRoot: URL(string: "https://demo.blog/wp-json/"), username: "demo", capabilities: caps, capabilitiesUpdatedAt: Date())
+        store.sites = [site]
+        store.settings.selectedSiteID = site.id
+        store.knownTerms[site.id] = ["category": [Term(id: 1, name: "Notes", slug: "notes"), Term(id: 2, name: "Links", slug: "links")], "post_tag": [Term(id: 3, name: "wordpress", slug: "wordpress"), Term(id: 4, name: "macos", slug: "macos")]]
+        var d = Draft(siteID: site.id, format: format)
+        switch format {
+        case .link:
+            d.linkURL = URL(string: "https://wordpress.org/news/")
+            d.linkPreview = LinkPreview(url: d.linkURL!, title: "WordPress News", summary: "The latest from the WordPress project.", siteName: "WordPress.org")
+            d.body = "Worth reading if you build block themes."
+        case .quote:
+            d.body = "The best way to predict the future is to invent it."
+            d.quoteCitation = "Alan Kay"
+        case .standard:
+            d.title = "Notes on building for the notch"
+            d.body = "A longer post starts here.\n\nIt can use **bold**, _italic_, and [links](https://example.com)."
+        default:
+            d.body = "Trying out NotchPress. Posting from the notch feels right."
+        }
+        d.termNames["post_tag"] = ["wordpress", "macos"]
+        store.draft = d
+        store.route = .composer
+        store.showOptions = CommandLine.arguments.contains("--demo-options")
+        return store
     }
 
     func applicationWillTerminate(_ notification: Notification) {
