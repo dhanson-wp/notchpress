@@ -38,7 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let store = store, notch = notch
-        store.services = Services(settings: store.settings)
+        store.services = DebugHarness.isActive ? DebugHarness.makeServices(settings: store.settings) : Services(settings: store.settings)
         store.services.showSettings = { [weak self] tab in self?.showSettings(tab) }
         store.notch = notch
         notch.hoverOpens = { store.settings.hoverOpens }
@@ -62,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         BrowserTab.startTracking()
         clipboard.onChange = { store.clipboard = $0 }
         if store.settings.clipboardTray { clipboard.start() }
-        if store.settings.mcpEnabled { mcp.start(store: store) }
+        if store.settings.mcpEnabled, !DebugHarness.isActive, Self.demoFormat == nil { mcp.start(store: store) }
         NSApp.servicesProvider = self
         NSUpdateDynamicServices()
 
@@ -70,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.retryQueued()
         retryTimer = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { _ in MainActor.assumeIsolated { store.retryQueued() } }
 
+        if DebugHarness.isActive { DebugHarness.run(store: store, notch: notch) }
         if CommandLine.arguments.contains("--open") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { notch.open(.notice) }
         } else if store.sites.isEmpty, !store.settings.hasSeenWelcome {
@@ -84,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private static func makeStore() -> AppStore {
+        if DebugHarness.isActive { return DebugHarness.makeStore() }
         guard let format = demoFormat else { return AppStore() }
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("NotchPressDemo-\(UUID().uuidString)")
         let defaults = UserDefaults(suiteName: "com.derekhanson.notchpress.demo")!
