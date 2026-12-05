@@ -1,0 +1,27 @@
+import SwiftUI
+
+/// Colors and type for the notch. Everything sits on pure black, so the scale is white at set opacities
+/// plus one accent.
+enum Theme {
+    static let text = Color.white.opacity(0.94)
+    static let textSecondary = Color.white.opacity(0.58)
+    static let textTertiary = Color.white.opacity(0.36)
+    static let hairline = Color.white.opacity(0.09)
+    static let fill = Color.white.opacity(0.07)
+    static let fillHover = Color.white.opacity(0.11)
+    static let fillStrong = Color.white.opacity(0.16)
+    /// WordPress blueberry.
+    static let accent = Color(red: 0.22, green: 0.35, blue: 0.91)
+    static let accentBright = Color(red: 0.45, green: 0.58, blue: 1.0)
+    static let success = Color(red: 0.30, green: 0.85, blue: 0.55)
+    static let warning = Color(red: 1.0, green: 0.74, blue: 0.28)
+    static let danger = Color(red: 1.0, green: 0.42, blue: 0.40)
+
+    static func font(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font { .system(size: size, weight: weight) }
+    static let body = font(15)
+    static let label = font(12.5, .medium)
+    static let caption = font(11.5)
+
+    /// Spacing on a 4 pt grid.
+    static let s1: CGFloat = 4, s2: CGFloat = 8, s3: CGFloat = 12, s4: CGFloat = 16, s5: CGFloat = 20, s6: CGFloat = 24
+}

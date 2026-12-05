@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key><string>NotchPress</string>
+	<key>CFBundleDisplayName</key><string>NotchPress</string>
+	<key>CFBundleIdentifier</key><string>com.derekhanson.notchpress</string>
+	<key>CFBundleExecutable</key><string>NotchPress</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>0.1.0</string>
+	<key>CFBundleVersion</key><string>__BUILD__</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>LSMinimumSystemVersion</key><string>14.0</string>
+	<key>LSUIElement</key><true/>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSPrincipalClass</key><string>NSApplication</string>
+	<key>NSHumanReadableCopyright</key><string>MIT License. Copyright 2026 Derek Hanson.</string>
+	<key>NSAppleEventsUsageDescription</key><string>NotchPress reads the address and title of your front browser tab when you ask it to grab the current tab.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key><string>com.derekhanson.notchpress</string>
+			<key>CFBundleURLSchemes</key><array><string>notchpress</string></array>
+		</dict>
+	</array>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key><dict><key>default</key><string>Quote in NotchPress</string></dict>
+			<key>NSMessage</key><string>quoteSelection</string>
+			<key>NSPortName</key><string>NotchPress</string>
+			<key>NSSendTypes</key><array><string>public.utf8-plain-text</string><string>NSStringPboardType</string></array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key><dict><key>default</key><string>New Post in NotchPress</string></dict>
+			<key>NSMessage</key><string>newPostFromSelection</string>
+			<key>NSPortName</key><string>NotchPress</string>
+			<key>NSSendTypes</key><array><string>public.utf8-plain-text</string><string>NSStringPboardType</string><string>public.url</string><string>public.file-url</string></array>
+		</dict>
+	</array>
+	<key>NPWPComClientID</key><string>__WPCOM_CLIENT_ID__</string>
+	<key>NPWPComClientSecret</key><string>__WPCOM_CLIENT_SECRET__</string>
+	<key>NPWPComRedirectURI</key><string>__WPCOM_REDIRECT_URI__</string>
+	<key>NPWPComBrokerURL</key><string>__WPCOM_BROKER_URL__</string>
+</dict>
+</plist>

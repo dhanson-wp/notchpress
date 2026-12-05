@@ -1,0 +1,266 @@
+import AppKit
+import SwiftUI
+
+/// Owns the notch windows and decides when the notch opens and closes.
+final class NotchController {
+    let model: NotchModel
+    private let panel = NotchPanel()
+    private let sensorView = NotchSensorView(frame: .zero)
+    private lazy var sensor = NotchSensorPanel(view: sensorView)
+    private var monitors: [Any] = []
+    private var hoverOpenWork: DispatchWorkItem?
+    private var hoverCloseWork: DispatchWorkItem?
+    private var orderOutWork: DispatchWorkItem?
+    private var peekWork: DispatchWorkItem?
+    private var dragPasteboardCount = NSPasteboard(name: .drag).changeCount
+    /// Set while a sheet, menu, or file picker owned by the notch is up, so losing focus doesn't close it.
+    var holdOpen = false
+    /// Whether resting the pointer on the notch opens it. Clicking always does.
+    var hoverOpens: () -> Bool = { true }
+    /// Called after the notch finishes opening by hotkey or command, to focus the editor.
+    var onOpened: ((NotchModel.OpenReason) -> Void)?
+    var onClosed: (() -> Void)?
+
+    static let canvas = CGSize(width: 940, height: 700)
+
+    init() {
+        let screen = NotchGeometry.preferredScreen() ?? NSScreen.screens[0]
+        model = NotchModel(geometry: NotchGeometry(screen: screen))
+    }
+
+    func install<Root: View>(root: Root) {
+        panel.contentView = FirstMouseHostingView(rootView: root)
+        panel.onCancel = { [weak self] in self?.close() }
+        panel.onResignKey = { [weak self] in self?.panelLostKey() }
+
+        sensorView.onEnter = { [weak self] in self?.pointerReachedNotch() }
+        sensorView.onExit = { [weak self] in self?.pointerLeftNotch() }
+        sensorView.onClick = { [weak self] in self?.open(.menu) }
+        sensorView.onDragEnter = { [weak self] in self?.open(.drag) }
+
+        layoutWindows()
+        sensor.orderFrontRegardless()
+
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.layoutWindows() }
+        }
+        installMonitors()
+    }
+
+    // MARK: Opening and closing
+
+    var isOpen: Bool { model.phase == .expanded }
+
+    func toggle() { isOpen ? close() : open(.hotkey) }
+
+    func open(_ reason: NotchModel.OpenReason) {
+        hoverOpenWork?.cancel(); hoverCloseWork?.cancel(); orderOutWork?.cancel(); peekWork?.cancel()
+        model.peekMessage = nil
+        guard model.phase != .expanded else {
+            if reason != .hover { takeKeyboard(reason) }
+            return
+        }
+        model.reason = reason
+        model.engaged = reason != .hover && reason != .drag
+        showPanel(interactive: true)
+        // Let the view render its resting state in the fresh window before it springs open.
+        DispatchQueue.main.async { [self] in
+            withAnimation(Motion.open) { model.phase = .expanded }
+            if reason != .hover && reason != .drag { takeKeyboard(reason) }
+        }
+    }
+
+    func close() {
+        hoverOpenWork?.cancel(); hoverCloseWork?.cancel()
+        guard model.phase != .collapsed else { return }
+        withAnimation(Motion.close) {
+            model.phase = .collapsed
+            model.isDropTargeted = false
+        }
+        model.engaged = false
+        model.peekMessage = nil
+        if panel.isKeyWindow { panel.resignKey() }
+        scheduleOrderOut()
+        onClosed?()
+    }
+
+    /// Swells the notch briefly with a message, without taking the keyboard.
+    func peek(_ message: PeekMessage, for seconds: TimeInterval = 2.2) {
+        guard model.phase != .expanded else {
+            model.peekMessage = message
+            peekWork?.cancel()
+            let work = DispatchWorkItem { [weak self] in
+                withAnimation(Motion.resize) { self?.model.peekMessage = nil }
+            }
+            peekWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+            return
+        }
+        orderOutWork?.cancel(); peekWork?.cancel()
+        showPanel(interactive: false)
+        DispatchQueue.main.async { [self] in
+            withAnimation(Motion.peek) {
+                model.peekMessage = message
+                model.phase = .peek
+            }
+        }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.model.phase == .peek, !self.model.dragInFlight else { return }
+            self.close()
+        }
+        peekWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+    }
+
+    /// Call when the person clicks or types in the notch: from then on it stays open until dismissed.
+    func engage() {
+        model.engaged = true
+        hoverCloseWork?.cancel()
+        if !panel.isKeyWindow { panel.makeKey() }
+    }
+
+    private func takeKeyboard(_ reason: NotchModel.OpenReason) {
+        panel.makeKeyAndOrderFront(nil)
+        onOpened?(reason)
+    }
+
+    private func showPanel(interactive: Bool) {
+        layoutWindows()
+        panel.ignoresMouseEvents = !interactive
+        panel.alphaValue = 1
+        panel.orderFrontRegardless()
+    }
+
+    private func scheduleOrderOut() {
+        orderOutWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.model.phase == .collapsed else { return }
+            self.panel.orderOut(nil)
+        }
+        orderOutWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: work)
+    }
+
+    private func panelLostKey() {
+        guard isOpen, !holdOpen else { return }
+        // Wait a tick: a menu or sheet of ours may be about to become key.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            guard let self, self.isOpen, !self.holdOpen else { return }
+            if let key = NSApp.keyWindow, key !== self.panel, key.isVisible { return }
+            if self.panel.isKeyWindow { return }
+            if self.pointerIsOverShape(padding: 0) { return }
+            self.close()
+        }
+    }
+
+    // MARK: Hover
+
+    private func pointerReachedNotch() {
+        guard model.phase == .collapsed, hoverOpens() else { return }
+        hoverOpenWork?.cancel()
+        showPanel(interactive: false)
+        DispatchQueue.main.async { [self] in
+            guard model.phase == .collapsed else { return }
+            withAnimation(Motion.peek) { model.phase = .peek }
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+        }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.model.phase == .peek, self.model.peekMessage == nil else { return }
+            self.open(.hover)
+        }
+        hoverOpenWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.14, execute: work)
+    }
+
+    private func pointerLeftNotch() {
+        hoverOpenWork?.cancel()
+        if model.phase == .peek, model.peekMessage == nil, !model.dragInFlight { close() }
+    }
+
+    private func pointerIsOverShape(padding: CGFloat) -> Bool {
+        let f = model.shapeFrame
+        guard f.width > 0 else { return false }
+        let rect = CGRect(x: panel.frame.minX + f.minX, y: panel.frame.maxY - f.maxY, width: f.width, height: f.height)
+            .insetBy(dx: -padding, dy: -padding)
+        return rect.contains(NSEvent.mouseLocation)
+    }
+
+    private func pointerMoved() {
+        guard isOpen, !model.engaged, !holdOpen, !model.dragInFlight, model.reason == .hover else {
+            hoverCloseWork?.cancel(); hoverCloseWork = nil
+            return
+        }
+        if pointerIsOverShape(padding: 28) {
+            hoverCloseWork?.cancel(); hoverCloseWork = nil
+        } else if hoverCloseWork == nil {
+            let work = DispatchWorkItem { [weak self] in
+                guard let self else { return }
+                self.hoverCloseWork = nil
+                if self.isOpen, !self.model.engaged, !self.holdOpen, !self.pointerIsOverShape(padding: 28) { self.close() }
+            }
+            hoverCloseWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.32, execute: work)
+        }
+    }
+
+    // MARK: Event monitors
+
+    private func installMonitors() {
+        let moved: (NSEvent) -> Void = { [weak self] _ in self?.pointerMoved() }
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved], handler: moved) { monitors.append(m) }
+        if let m = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved], handler: { moved($0); return $0 }) { monitors.append(m) }
+
+        // A click anywhere outside our windows dismisses the notch.
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] _ in
+            guard let self else { return }
+            self.dragPasteboardCount = NSPasteboard(name: .drag).changeCount
+            if self.isOpen, !self.holdOpen { self.close() }
+        }) { monitors.append(m) }
+
+        // A drag that carries content makes the notch offer itself as a target.
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDragged], handler: { [weak self] _ in
+            guard let self, !self.model.dragInFlight else { return }
+            if NSPasteboard(name: .drag).changeCount != self.dragPasteboardCount { self.dragBegan() }
+        }) { monitors.append(m) }
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseUp], handler: { [weak self] _ in self?.dragEnded() }) { monitors.append(m) }
+    }
+
+    private func dragBegan() {
+        model.dragInFlight = true
+        guard model.phase == .collapsed else { return }
+        orderOutWork?.cancel()
+        showPanel(interactive: true)
+        DispatchQueue.main.async { [self] in
+            guard model.phase == .collapsed, model.dragInFlight else { return }
+            withAnimation(Motion.peek) { model.phase = .peek }
+        }
+    }
+
+    private func dragEnded() {
+        guard model.dragInFlight else { return }
+        dragPasteboardCount = NSPasteboard(name: .drag).changeCount
+        // Give a drop on the notch a moment to be handled before deciding nothing landed.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            guard let self else { return }
+            self.model.dragInFlight = false
+            if self.model.phase == .peek, self.model.peekMessage == nil { self.close() }
+        }
+    }
+
+    // MARK: Layout
+
+    private func layoutWindows() {
+        guard let screen = NotchGeometry.preferredScreen() else { return }
+        let geometry = NotchGeometry(screen: screen)
+        if geometry != model.geometry { model.geometry = geometry }
+        let canvas = Self.canvas
+        panel.setFrame(CGRect(x: screen.frame.midX - canvas.width / 2, y: screen.frame.maxY - canvas.height,
+                              width: canvas.width, height: canvas.height), display: true)
+        var hot = geometry.notchRect
+        if !geometry.hasHardwareNotch {
+            // Without a notch there is a menu bar underneath: only claim a sliver at the very top.
+            hot = CGRect(x: hot.minX, y: screen.frame.maxY - 5, width: hot.width, height: 5)
+        }
+        sensor.setFrame(hot, display: true)
+    }
+}
