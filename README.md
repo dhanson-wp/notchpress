@@ -46,7 +46,7 @@ Connecting by site address works with no setup. WordPress.com sign-in needs a Wo
 {
   "WPCOM_CLIENT_ID": "12345",
   "WPCOM_CLIENT_SECRET": "…",
-  "WPCOM_REDIRECT_URI": "http://127.0.0.1:52700/callback",
+  "WPCOM_REDIRECT_URI": "notchpress://oauth/callback",
   "WPCOM_BROKER_URL": ""
 }
 ```
