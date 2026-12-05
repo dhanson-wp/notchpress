@@ -119,3 +119,15 @@ public enum SiteCredential: Sendable, Hashable {
     case bearer(token: String)
     case applicationPassword(username: String, password: String)
 }
+
+// Keep secrets out of logs, the debugger, and string interpolation.
+extension SiteCredential: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    public var description: String {
+        switch self {
+        case .bearer: "SiteCredential.bearer(<redacted>)"
+        case .applicationPassword(let username, _): "SiteCredential.applicationPassword(\(username), <redacted>)"
+        }
+    }
+    public var debugDescription: String { description }
+    public var customMirror: Mirror { Mirror(self, children: [:]) }
+}
