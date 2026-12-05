@@ -1,7 +1,7 @@
 // End-to-end checks against a real WordPress site, such as a local Studio site.
 //
 // Skipped unless these are set:
-//   NP_E2E_SITE       the site address, e.g. http://localhost:8940
+//   NP_E2E_SITE       the site address, e.g. http://localhost:8881
 //   NP_E2E_USER       a user who can publish
 //   NP_E2E_PASS_FILE  path to a file holding an application password for that user
 //

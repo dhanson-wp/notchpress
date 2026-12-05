@@ -1,0 +1,72 @@
+import AppKit
+import NPCore
+import SwiftUI
+
+/// `--snapshot <folder>` draws the notch in a few states to PNG files, without showing anything
+/// on screen. Used for the README images, so they never include a real desktop.
+enum Snapshot {
+    static var folder: URL? {
+        guard let i = CommandLine.arguments.firstIndex(of: "--snapshot"), CommandLine.arguments.count > i + 1 else { return nil }
+        return URL(fileURLWithPath: CommandLine.arguments[i + 1], isDirectory: true)
+    }
+    static var isActive: Bool { folder != nil }
+
+    private struct Scene {
+        var name: String
+        var format: PostFormat
+        var options = false
+        var height: CGFloat
+        var message: PeekMessage?
+    }
+
+    private static var windows: [NSWindow] = []
+
+    static func run() {
+        guard let folder else { return }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let scenes = [
+            Scene(name: "status", format: .status, height: 300),
+            Scene(name: "link", format: .link, height: 400),
+            Scene(name: "quote", format: .quote, height: 330),
+            Scene(name: "publish-options", format: .status, options: true, height: 600),
+            Scene(name: "published", format: .status, height: 96,
+                  message: PeekMessage(symbol: "checkmark.circle.fill", text: "Published", tone: .success, detail: "fieldnotes.blog")),
+        ]
+        var remaining = scenes.count
+        for scene in scenes {
+            let store = AppDelegate.demoStore(format: scene.format, options: scene.options)
+            store.services = Services(settings: store.settings, credentials: DebugHarness.memoryStore())
+            let controller = NotchController()
+            store.notch = controller
+            let model = controller.model
+            model.geometry.notchSize = CGSize(width: 190, height: 34)
+            if let message = scene.message { model.peekMessage = message; model.phase = .peek } else { model.phase = .expanded }
+            let size = CGSize(width: 900, height: scene.height)
+            let view = ZStack(alignment: .top) {
+                LinearGradient(colors: [Color(red: 0.24, green: 0.30, blue: 0.52), Color(red: 0.55, green: 0.42, blue: 0.62), Color(red: 0.93, green: 0.66, blue: 0.52)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                Rectangle().fill(.black.opacity(0.28)).frame(height: 34)
+                NotchRootView(model: model, expandedWidth: 640, onDismiss: {}, header: { NotchHeader(store: store) }, content: { NotchContent(store: store) })
+            }
+            .frame(width: size.width, height: size.height)
+            .environment(\.colorScheme, .dark)
+
+            let window = NSWindow(contentRect: CGRect(origin: CGPoint(x: -4000, y: -4000), size: size), styleMask: [.borderless], backing: .buffered, defer: false)
+            window.appearance = NSAppearance(named: .darkAqua)
+            let host = NSHostingView(rootView: view)
+            host.frame = CGRect(origin: .zero, size: size)
+            window.contentView = host
+            window.orderBack(nil)
+            windows.append(window)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                host.layoutSubtreeIfNeeded()
+                if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                    host.cacheDisplay(in: host.bounds, to: rep)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("\(scene.name).png"))
+                }
+                remaining -= 1
+                if remaining == 0 { exit(0) }
+            }
+        }
+    }
+}

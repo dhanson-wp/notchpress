@@ -25,6 +25,8 @@ enum DebugHarness {
         return AppStore(settings: AppSettings(defaults: defaults), persistence: Persistence(root: root))
     }
 
+    static func memoryStore() -> CredentialStore { InMemoryCredentialStore() }
+
     static func makeServices(settings: AppSettings) -> Services { Services(settings: settings, credentials: InMemoryCredentialStore()) }
 
     static func run(store: AppStore, notch: NotchController) {

@@ -1,38 +1,110 @@
-# NotchPress
+<h1 align="center">
+  <br>
+  <img src="docs/images/icon.png" alt="NotchPress" width="128">
+  <br>
+  NotchPress
+  <br>
+</h1>
 
-Draft and publish to any WordPress site from your MacBook notch.
+<p align="center"><strong>Draft and publish to any WordPress site from your MacBook notch.</strong></p>
 
-NotchPress is a native macOS app (Swift and SwiftUI, macOS 14 or later). Rest the pointer on the notch or press a hotkey and a composer drops down. It reads what each site supports (post formats, taxonomies, custom fields, Jetpack Social, newsletter options) and only shows what applies. On a Mac without a notch it hangs from the top center of the screen.
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white" alt="macOS 14 or later">
+  <img src="https://img.shields.io/badge/Swift-6.2-F05138?logo=swift&logoColor=white" alt="Swift 6.2">
+  <img src="https://img.shields.io/badge/WordPress-5.6%2B-3858E9?logo=wordpress&logoColor=white" alt="WordPress 5.6 or later">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8FA2FF" alt="MIT license"></a>
+</p>
 
-> Status: early development. It posts to real sites, but expect rough edges.
+I post to my blog a lot, and most of what I post is small: a link, a status, a photo. Opening a browser tab for each one is more friction than a two-line post deserves. So I built NotchPress. Rest your pointer on the notch, or press a hotkey, and a composer drops down. Write, hit Command-Return, and it's on your site.
 
-![The status composer open in the notch](docs/demo-status.png)
+It works with any WordPress site, and it only shows what your site supports.
+
+<p align="center">
+  <img src="docs/images/status.png" alt="The status composer open in the notch, with tags and a Publish button" width="820">
+</p>
+
+---
 
 ## What it does
 
-- **A composer per post format.** Status, link, image, gallery, video, quote, aside, audio, and standard posts, each with the fields that format needs.
-- **Real block markup.** Posts are written as blocks, so they open cleanly in the block editor later.
-- **Scheduling everywhere.** Publish now, schedule, save a draft on the site, or publish privately.
-- **Jetpack Social and newsletter controls** on WordPress.com and Jetpack sites. A plain self-hosted site never sees them.
-- **Capture from anywhere.** Drag links, images, video, or text onto the notch. Paste. Pull from a tray of recent clipboard items. Grab the current browser tab with a hotkey. Use the Services menu ("Quote in NotchPress").
-- **Drafts stay safe.** Everything saves on your Mac first. A post that can't reach its site waits and retries.
-- **Bring your own AI.** Use your own API key, a local model, or Apple's on-device model for title ideas, tags, alt text, and proofreading. Or connect Claude, ChatGPT, Cursor, and other MCP apps through the built-in MCP server. An AI app can draft freely, but publishing waits for your click unless you turn that off.
-- **Screenshot hand-off.** Screenshot tools can pass a capture to the notch with a `notchpress://shot` link. See [docs/url-scheme.md](docs/url-scheme.md).
+- **A composer for every post format.** Status, link, image, gallery, video, quote, aside, audio, and standard posts each get the fields they need and nothing else.
+- **Real blocks.** Posts are written as block markup, so they open cleanly in the block editor later.
+- **Publish now, or later.** Schedule a post, save it as a draft on your site, or publish it privately.
+- **Jetpack Social and newsletter controls**, on WordPress.com and Jetpack sites. A plain self-hosted site never sees them.
+- **Capture from anywhere.** Drag links, images, video, or text onto the notch. Paste. Pick from your recent clipboard. Grab the current browser tab with a hotkey. Use "Quote in NotchPress" from the Services menu.
+- **Your drafts are safe.** Everything saves on your Mac first. If your site can't be reached, the post waits and tries again.
+- **Bring your own AI.** Use your own API key, a local model, or Apple's on-device model for title ideas, tags, alt text, and proofreading. Or connect Claude, ChatGPT, Cursor, and other MCP apps and let them draft for you. Nothing an AI writes gets published until you click.
 
-## Works with
+<p align="center">
+  <img src="docs/images/link.png" alt="The link composer with a fetched preview card" width="410">
+  <img src="docs/images/publish-options.png" alt="Publishing options: schedule, sticky, and Jetpack Social" width="410">
+</p>
 
-- WordPress.com and Jetpack-connected sites (WordPress.com sign-in)
-- Any WordPress 5.6+ site (Application Passwords, approved in your browser)
+<p align="center">
+  <img src="docs/images/published.png" alt="The notch showing a Published confirmation" width="820">
+</p>
 
-## Build it
+## Installation
 
-You need Xcode 26 or later (Swift 6.2).
+**System requirements:**
+
+- macOS **14 Sonoma** or later (it also runs on Macs without a notch, hanging from the top of the screen)
+- A WordPress site, version 5.6 or later
+
+There's no download yet. Signed releases and a Homebrew cask are on the roadmap. For now, [build it from source](#building-from-source); it takes one command.
+
+## Usage
+
+1. Launch NotchPress. It lives in your menu bar, with no Dock icon.
+2. Rest your pointer on the notch, or press **Control-Option-N**.
+3. Type your site's address and approve NotchPress in your browser. That's WordPress's own Application Passwords screen, so you never copy a password around.
+4. Pick a format, write, and press **Command-Return**.
+
+| Action | Shortcut |
+|---|---|
+| Open or close the notch | Control-Option-N |
+| Grab the current browser tab | Control-Option-L |
+| Send the post | Command-Return |
+| Close | Escape |
+
+You can change the first two in Settings.
+
+## Roadmap
+
+- [x] Notch composer with hover, hotkey, and drag to open
+- [x] Every post format
+- [x] Categories, tags, and custom taxonomies
+- [x] Scheduling, drafts, and private posts
+- [x] Image, video, and audio uploads with alt text
+- [x] Jetpack Social, newsletter, SEO, and ActivityPub options
+- [x] Clipboard tray and grab current tab
+- [x] Reopen and edit recent posts
+- [x] Bring your own AI, plus a built-in MCP server
+- [x] `notchpress://` links for Raycast, Alfred, and screenshot tools
+- [ ] Signed, notarized releases with auto-update
+- [ ] Homebrew cask
+- [ ] Share menu extension
+- [ ] Shortcuts actions
+- [ ] Custom post types
+
+## Building from source
+
+### Prerequisites
+
+- **macOS 14 or later**
+- **Xcode 26 or later** (Swift 6.2)
+
+### Build and run
 
 ```bash
+git clone https://github.com/dhanson-wp/notchpress.git
+cd notchpress
 ./build.sh --open
 ```
 
-That builds a release copy, installs it to `~/Applications/NotchPress.app`, and opens it. Look for the icon in the menu bar, or rest the pointer on the notch.
+That builds NotchPress, installs it to `~/Applications/NotchPress.app`, and opens it.
+
+Run the tests with:
 
 ```bash
 swift test --scratch-path ~/Library/Developer/NotchPress/build
@@ -40,42 +112,43 @@ swift test --scratch-path ~/Library/Developer/NotchPress/build
 
 ### WordPress.com sign-in
 
-Connecting by site address works with no setup. WordPress.com sign-in needs a WordPress.com app, and the app's secret stays out of this repo. To use it in your own build, [register a free app](https://developer.wordpress.com/apps/) and put its values in `Secrets.local.json` (ignored by git) next to `build.sh`:
+Connecting by site address needs no setup. Signing in with a WordPress.com account does, because it requires an app secret that can't live in a public repo. To turn it on in your own build, [register a free WordPress.com app](https://developer.wordpress.com/apps/) and put its values in a `Secrets.local.json` file next to `build.sh` (git ignores it):
 
 ```json
 {
   "WPCOM_CLIENT_ID": "12345",
-  "WPCOM_CLIENT_SECRET": "…",
+  "WPCOM_CLIENT_SECRET": "your-secret",
   "WPCOM_REDIRECT_URI": "notchpress://oauth/callback",
   "WPCOM_BROKER_URL": ""
 }
 ```
 
-[docs/wpcom-oauth.md](docs/wpcom-oauth.md) has the details, including how to keep the secret on a small sign-in service instead of in the app.
-
-## Shortcuts
-
-| Action | Default |
-|---|---|
-| Open or close the notch | Control-Option-N |
-| Grab the current browser tab | Control-Option-L |
-| Send the post | Command-Return |
-| Close | Escape |
-
-Change the first two in Settings.
+[docs/wpcom-oauth.md](docs/wpcom-oauth.md) has the details.
 
 ## Docs
 
-- [URL scheme](docs/url-scheme.md): `notchpress://` links for Raycast, Alfred, Shortcuts, and screenshot tools
+- [URL scheme](docs/url-scheme.md): `notchpress://` links for launchers, Shortcuts, and screenshot tools
 - [MCP server](docs/mcp.md): connecting Claude, ChatGPT, Cursor, and others
 - [WordPress API notes](docs/wordpress-api-notes.md): what NotchPress reads and writes, with sources
-- [Contributing](CONTRIBUTING.md)
 
-## Credits
+## Contributing
 
-- [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus (MIT) for the rebindable hotkeys.
-- The notch shape and panel approach learned from [DynamicNotchKit](https://github.com/MrKai77/DynamicNotchKit) by Kai Azim (MIT) and [NotchDrop](https://github.com/Lakr233/NotchDrop) by Lakr Aream (MIT). No code from GPL notch apps is used.
+Contributions are welcome! NotchPress is a plain Swift package, so there's no Xcode project to fight with. [CONTRIBUTING.md](CONTRIBUTING.md) covers the layout, the house rules, and how to see the UI without connecting a site.
+
+Found a bug or have an idea? [Open an issue](https://github.com/dhanson-wp/notchpress/issues).
+
+## Acknowledgments
+
+NotchPress stands on good work by other people:
+
+- **[KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts)** by Sindre Sorhus, for the hotkeys you can rebind.
+- **[DynamicNotchKit](https://github.com/MrKai77/DynamicNotchKit)** by Kai Azim and **[NotchDrop](https://github.com/Lakr233/NotchDrop)** by Lakr Aream, which taught me how a notch panel should behave.
+- **[Boring Notch](https://github.com/TheBoredTeam/boring.notch)**, for showing how good a notch app can feel. It's a design inspiration only; no GPL code is used here.
+- **[Emil Kowalski](https://emilkowal.ski)**, whose writing on animation shaped how the notch moves.
+- **[WordPress](https://wordpress.org)**, and everyone who keeps the open web publishable.
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+NotchPress is an independent project. It isn't affiliated with or endorsed by Automattic or the WordPress Foundation.

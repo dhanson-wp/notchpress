@@ -38,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var retryTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if Snapshot.isActive { Snapshot.run(); return }
         let store = store, notch = notch
         store.services = DebugHarness.isActive ? DebugHarness.makeServices(settings: store.settings) : Services(settings: store.settings)
         store.services.showSettings = { [weak self] tab in self?.showSettings(tab) }
@@ -93,6 +94,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static func makeStore() -> AppStore {
         if DebugHarness.isActive { return DebugHarness.makeStore() }
         guard let format = demoFormat else { return AppStore() }
+        return demoStore(format: format, options: CommandLine.arguments.contains("--demo-options"))
+    }
+
+    /// A store with a made-up site and one sample post, kept apart from real settings and drafts.
+    static func demoStore(format: PostFormat, options: Bool) -> AppStore {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("NotchPressDemo-\(UUID().uuidString)")
         let defaults = UserDefaults(suiteName: "com.derekhanson.notchpress.demo")!
         defaults.removePersistentDomain(forName: "com.derekhanson.notchpress.demo")
@@ -103,8 +109,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                            TaxonomyInfo(slug: "post_tag", name: "Tags", restBase: "tags", hierarchical: false),
                            TaxonomyInfo(slug: "place", name: "Places", restBase: "places", hierarchical: false)]
         caps.hasJetpack = true; caps.hasJetpackSocial = true; caps.hasNewsletter = true; caps.hasJetpackSEO = true; caps.hasActivityPub = true
-        caps.socialConnections = [SocialConnection(id: "1", service: "mastodon", displayName: "@demo"), SocialConnection(id: "2", service: "bluesky", displayName: "demo.blog")]
-        let site = Site(name: "Demo Blog", url: URL(string: "https://demo.blog")!, kind: .selfHosted, apiRoot: URL(string: "https://demo.blog/wp-json/"), username: "demo", capabilities: caps, capabilitiesUpdatedAt: Date())
+        caps.socialConnections = [SocialConnection(id: "1", service: "mastodon", displayName: "@fieldnotes"), SocialConnection(id: "2", service: "bluesky", displayName: "fieldnotes.blog")]
+        let site = Site(name: "Field Notes", url: URL(string: "https://fieldnotes.blog")!, kind: .selfHosted, apiRoot: URL(string: "https://fieldnotes.blog/wp-json/"), username: "demo", capabilities: caps, capabilitiesUpdatedAt: Date())
         store.sites = [site]
         store.settings.selectedSiteID = site.id
         store.knownTerms[site.id] = ["category": [Term(id: 1, name: "Notes", slug: "notes"), Term(id: 2, name: "Links", slug: "links")], "post_tag": [Term(id: 3, name: "wordpress", slug: "wordpress"), Term(id: 4, name: "macos", slug: "macos")]]
@@ -121,12 +127,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             d.title = "Notes on building for the notch"
             d.body = "A longer post starts here.\n\nIt can use **bold**, _italic_, and [links](https://example.com)."
         default:
-            d.body = "Trying out NotchPress. Posting from the notch feels right."
+            d.body = "First frost this morning. The whole garden went silver overnight, and the coffee tastes better for it."
         }
-        d.termNames["post_tag"] = ["wordpress", "macos"]
+        d.termNames["post_tag"] = format == .link ? ["wordpress", "reading"] : ["garden", "mornings"]
         store.draft = d
         store.route = .composer
-        store.showOptions = CommandLine.arguments.contains("--demo-options")
+        store.showOptions = options
         return store
     }
 

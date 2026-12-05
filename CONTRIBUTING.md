@@ -38,6 +38,12 @@ They create a few drafts and one upload, then delete them.
 
 `--demo <format>` uses a made-up site and throwaway storage. Add `--demo-options` to open the publishing options.
 
+The README images are drawn offscreen, so they never include anyone's desktop:
+
+```bash
+~/Applications/NotchPress.app/Contents/MacOS/NotchPress --snapshot "$PWD/docs/images"
+```
+
 ## House rules
 
 - **Motion comes from `Shell/Motion.swift`.** Don't write a one-off animation in a view. Springs for the notch shell, the shared ease-out curve inside it, exits faster than entrances, nothing scaled from zero, and Reduce Motion respected.
