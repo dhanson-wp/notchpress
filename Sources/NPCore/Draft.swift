@@ -133,6 +133,13 @@ public struct Draft: Codable, Hashable, Sendable, Identifiable {
     public var linkAsEmbed = false
     /// For quote posts.
     public var quoteCitation: String
+    /// For quote posts: anything after the quote and citation, in the same light Markdown as `body`.
+    /// Stored optional so drafts saved before this field existed still load.
+    public var afterQuoteText: String?
+    public var afterQuote: String {
+        get { afterQuoteText ?? "" }
+        set { afterQuoteText = newValue.isEmpty ? nil : newValue }
+    }
     public var media: [MediaAttachment]
     public var featuredMediaID: UUID?
     public var excerpt: String
@@ -170,6 +177,7 @@ public struct Draft: Codable, Hashable, Sendable, Identifiable {
             && body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && linkURL == nil && media.isEmpty
             && quoteCitation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && afterQuote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// A one-line label for lists: the title, or the start of the body, or the link.

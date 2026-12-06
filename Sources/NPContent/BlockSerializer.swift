@@ -16,7 +16,8 @@ public enum BlockSerializer {
         let bodyBlocks: [String]
         switch draft.format {
         case .quote:
-            bodyBlocks = []
+            // The quote itself comes from `body`; free content after it comes from `afterQuote`.
+            bodyBlocks = ctx.bodyBlocks(draft.afterQuote)
         default:
             bodyBlocks = ctx.bodyBlocks(draft.body)
         }
