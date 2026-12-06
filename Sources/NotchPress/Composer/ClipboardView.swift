@@ -4,6 +4,16 @@ import SwiftUI
 struct ClipboardView: View {
     @Bindable var store: AppStore
 
+    /// Says what clicking the row will do, so it reads as a button and not a list of history.
+    private func actionLabel(for item: ClipboardItem) -> String {
+        let empty = store.draft.isEmpty
+        switch item.content {
+        case .url: return empty ? "Start a link post" : "Add link"
+        case .text: return empty ? "Start a post" : "Add text"
+        case .image: return empty ? "Start an image post" : "Add image"
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
@@ -13,7 +23,7 @@ struct ClipboardView: View {
                 }
                 .buttonStyle(PressableStyle())
                 Spacer()
-                Text("Clipboard").font(Theme.font(11, .semibold)).foregroundStyle(Theme.textTertiary)
+                Text("Copied recently. Click one to use it.").font(Theme.font(11, .semibold)).foregroundStyle(Theme.textTertiary)
             }
             .padding(.horizontal, 10)
 
@@ -42,7 +52,12 @@ struct ClipboardView: View {
                                 .frame(width: 30, height: 30).clipShape(RoundedRectangle(cornerRadius: 7))
                                 Text("Image, \(Int(size.width)) × \(Int(size.height))").font(Theme.font(13)).foregroundStyle(Theme.text)
                             }
-                            Spacer(minLength: 0)
+                            Spacer(minLength: 8)
+                            Text(actionLabel(for: item))
+                                .font(Theme.font(11, .semibold)).foregroundStyle(Theme.accentBright)
+                                .padding(.horizontal, 9).frame(height: 22)
+                                .background(Theme.accent.opacity(0.22), in: Capsule())
+                                .fixedSize()
                         }
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)

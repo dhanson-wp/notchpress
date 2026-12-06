@@ -10,11 +10,11 @@ struct ComposerFooter: View {
             IconButton(symbol: "paperclip", help: "Attach images, video, or audio") { store.pickFiles() }
             IconButton(symbol: "photo.on.rectangle.angled", help: "Media library") { store.openLibrary() }
             if store.settings.clipboardTray {
-                IconButton(symbol: "doc.on.clipboard", help: "Recent clipboard items") {
+                IconButton(symbol: "doc.on.clipboard", help: "Things you copied recently") {
                     withAnimation(Motion.resize) { store.route = .clipboard }
                 }
             }
-            IconButton(symbol: "safari", help: "Grab the current browser tab") { store.grabTab() }
+            IconButton(symbol: "link.badge.plus", help: "Grab the link from your browser's current tab") { store.grabTab() }
             if store.services.aiAvailable { aiMenu }
             IconButton(symbol: "slider.horizontal.3", help: "Publishing options", active: store.showOptions) {
                 withAnimation(Motion.resize) { store.showOptions.toggle() }

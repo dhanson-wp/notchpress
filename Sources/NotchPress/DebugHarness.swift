@@ -50,6 +50,11 @@ enum DebugHarness {
                 store.handle(command)
                 print("test: handled url, format=\(store.draft.format.rawValue) link=\(store.draft.linkURL?.absoluteString ?? "-") body=\(store.draft.body.prefix(60)) offer=\(store.shotOffer != nil)")
             }
+            if CommandLine.arguments.contains("--test-grab") {
+                do { let tab = try await BrowserTab.current(); print("test: grabbed host=\(tab.url.host() ?? "?") titleLength=\(tab.title.count)") }
+                catch { print("test: grab failed: \((error as? LocalizedError)?.errorDescription ?? "\(error)")") }
+                fflush(stdout)
+            }
             if let body = value(after: "--test-body") { store.draft.body = body; store.touch() }
             if CommandLine.arguments.contains("--test-library") {
                 store.openLibrary()
