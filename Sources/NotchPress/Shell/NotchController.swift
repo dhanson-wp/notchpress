@@ -147,8 +147,8 @@ final class NotchController {
         onOpened?(reason)
     }
 
-    private func showPanel(interactive: Bool) {
-        layoutWindows()
+    private func showPanel(interactive: Bool, tight: Bool = false) {
+        layoutWindows(tight: tight)
         panel.ignoresMouseEvents = !interactive
         panel.alphaValue = 1
         panel.orderFrontRegardless()
@@ -246,22 +246,35 @@ final class NotchController {
 
         // A drag that carries content makes the notch offer itself as a target.
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDragged], handler: { [weak self] _ in
-            guard let self, !self.model.dragInFlight else { return }
-            if NSPasteboard(name: .drag).changeCount != self.dragPasteboardCount { self.dragBegan() }
+            guard let self else { return }
+            if !self.model.dragInFlight, NSPasteboard(name: .drag).changeCount != self.dragPasteboardCount { self.model.dragInFlight = true }
+            if self.model.dragInFlight { self.dragMoved() }
         }) { monitors.append(m) }
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseUp], handler: { [weak self] _ in self?.dragEnded() }) { monitors.append(m) }
     }
 
-    private func dragBegan() {
-        model.dragInFlight = true
-        guard model.phase == .collapsed else { return }
-        orderOutWork?.cancel()
-        showPanel(interactive: true)
-        generation += 1
-        let mine = generation
-        DispatchQueue.main.async { [self] in
-            guard generation == mine, model.phase == .collapsed, model.dragInFlight else { return }
-            withAnimation(Motion.peek) { model.phase = .peek }
+    /// The drop zone is only offered when a drag comes close to the notch, and it's withdrawn as soon
+    /// as the drag moves on. Everywhere else, a drag must behave as if NotchPress weren't running.
+    private func dragMoved() {
+        let pointer = NSEvent.mouseLocation
+        let notch = model.geometry.notchRect
+        let near = CGRect(x: notch.midX - 300, y: notch.maxY - 170, width: 600, height: 172)
+        switch model.phase {
+        case .collapsed:
+            guard near.contains(pointer) else { return }
+            orderOutWork?.cancel()
+            showPanel(interactive: true, tight: true)
+            generation += 1
+            let mine = generation
+            DispatchQueue.main.async { [self] in
+                guard generation == mine, model.phase == .collapsed, model.dragInFlight else { return }
+                withAnimation(Motion.peek) { model.phase = .peek }
+                NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
+            }
+        case .peek:
+            if model.peekMessage == nil, !model.isDropTargeted, !near.insetBy(dx: -60, dy: -60).contains(pointer) { close() }
+        case .expanded:
+            if model.reason == .drag, !model.engaged, !holdOpen, !pointerIsOverShape(padding: 40) { close() }
         }
     }
 
@@ -280,11 +293,12 @@ final class NotchController {
 
     // MARK: Layout
 
-    private func layoutWindows() {
+    /// - Parameter tight: Size the window to the drop zone only, so it covers nothing else on screen.
+    private func layoutWindows(tight: Bool = false) {
         guard let screen = NotchGeometry.preferredScreen() else { return }
         let geometry = NotchGeometry(screen: screen)
         if geometry != model.geometry { model.geometry = geometry }
-        let canvas = Self.canvas
+        let canvas = tight ? CGSize(width: 640, height: 250) : Self.canvas
         panel.setFrame(CGRect(x: screen.frame.midX - canvas.width / 2, y: screen.frame.maxY - canvas.height,
                               width: canvas.width, height: canvas.height), display: true)
         var hot = geometry.notchRect
