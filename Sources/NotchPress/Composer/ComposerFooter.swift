@@ -8,6 +8,7 @@ struct ComposerFooter: View {
     var body: some View {
         HStack(spacing: 2) {
             IconButton(symbol: "paperclip", help: "Attach images, video, or audio") { store.pickFiles() }
+            IconButton(symbol: "photo.on.rectangle.angled", help: "Media library") { store.openLibrary() }
             if store.settings.clipboardTray {
                 IconButton(symbol: "doc.on.clipboard", help: "Recent clipboard items") {
                     withAnimation(Motion.resize) { store.route = .clipboard }

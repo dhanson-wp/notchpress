@@ -45,10 +45,67 @@ struct TermMenu: View {
     var taxonomy: TaxonomyInfo
     var symbol: String
 
+    @State private var adding = false
+    @State private var input = ""
+    @FocusState private var focused: Bool
+
     private var selected: [Int] { store.draft.termIDs[taxonomy.slug] ?? [] }
     private var known: [Term] { store.site.flatMap { store.knownTerms[$0.id]?[taxonomy.slug] } ?? [] }
+    /// New ones typed here. They're created on the site when the post is sent.
+    private var pending: [String] { store.draft.termNames[taxonomy.slug] ?? [] }
 
     var body: some View {
+        FlowLayout(spacing: 6) {
+            menu
+            ForEach(pending, id: \.self) { name in
+                Chip(text: name, symbol: "plus", tint: Theme.text) {
+                    var list = pending
+                    list.removeAll { $0 == name }
+                    withAnimation(Motion.resize) { store.draft.termNames[taxonomy.slug] = list.isEmpty ? nil : list }
+                }
+                .transition(.scale(scale: 0.9).combined(with: .opacity))
+            }
+            if adding {
+                TextField("", text: $input, prompt: Text("New \(singular)").foregroundStyle(Theme.textTertiary))
+                    .textFieldStyle(.plain)
+                    .font(Theme.font(12, .medium))
+                    .foregroundStyle(Theme.text)
+                    .focused($focused)
+                    .frame(width: 130)
+                    .padding(.horizontal, 9)
+                    .frame(height: 24)
+                    .background(Theme.fillHover, in: Capsule())
+                    .onSubmit(commit)
+                    .onExitCommand { withAnimation(Motion.resize) { adding = false; input = "" } }
+                    .onAppear { focused = true }
+                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+            }
+        }
+        .animation(Motion.resize, value: pending)
+        .onAppear { store.loadTerms(taxonomy) }
+        .onChange(of: store.site?.id) { _, _ in store.loadTerms(taxonomy) }
+    }
+
+    private var singular: String {
+        let name = taxonomy.name.lowercased()
+        if name.hasSuffix("ies") { return String(name.dropLast(3)) + "y" }
+        return name.hasSuffix("s") ? String(name.dropLast()) : name
+    }
+
+    private func commit() {
+        let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        input = ""
+        guard !name.isEmpty else { withAnimation(Motion.resize) { adding = false }; return }
+        // Typing the name of one that exists just selects it.
+        if let match = known.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
+            if !selected.contains(match.id) { toggle(match.id) }
+        } else {
+            store.addTermName(name, to: taxonomy)
+        }
+        withAnimation(Motion.resize) { adding = false }
+    }
+
+    private var menu: some View {
         Menu {
             if known.isEmpty {
                 Text(store.site.map { store.termsLoading.contains("\($0.id)/\(taxonomy.slug)") } == true ? "Loading…" : "Nothing here yet")
@@ -58,6 +115,8 @@ struct TermMenu: View {
                     if selected.contains(term.id) { Label(term.name, systemImage: "checkmark") } else { Text(term.name) }
                 }
             }
+            Divider()
+            Button("Add new \(singular)…") { withAnimation(Motion.resize) { adding = true } }
         } label: {
             Chip(text: label, symbol: symbol, tint: selected.isEmpty ? Theme.textSecondary : Theme.text)
         }
@@ -66,8 +125,7 @@ struct TermMenu: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .help(taxonomy.name)
-        .onAppear { store.loadTerms(taxonomy) }
-        .onChange(of: store.site?.id) { _, _ in store.loadTerms(taxonomy) }
+        .accessibilityLabel(taxonomy.name)
     }
 
     private var label: String {

@@ -49,7 +49,7 @@ struct NotchHeader: View {
     private var trailing: some View {
         HStack(spacing: 2) {
             statusLabel
-            if store.route == .composer || store.route == .drafts || store.route == .clipboard {
+            if store.route != .welcome {
                 IconButton(symbol: "tray.full", help: "Drafts and recent posts", active: store.route == .drafts, size: 24) {
                     withAnimation(Motion.resize) { store.route = store.route == .drafts ? .composer : .drafts }
                     if store.route == .drafts { store.loadPosts() }

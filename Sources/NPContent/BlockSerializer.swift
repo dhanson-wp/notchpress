@@ -11,6 +11,8 @@ public enum BlockSerializer {
         var out: [String] = []
 
         // Body blocks are worked out first so media the body points at isn't used by the format's lead block.
+        // A gallery post is the exception: its first gallery always leads, and `[gallery]` lines place the rest.
+        let leadGallery = draft.format == .gallery ? ctx.imageGroup(ctx.takeNextGallery()) : nil
         let bodyBlocks: [String]
         switch draft.format {
         case .quote:
@@ -35,8 +37,7 @@ public enum BlockSerializer {
         case .image:
             if let m = ctx.take(.image) { out.append(ctx.block(for: m)) }
         case .gallery:
-            let images = ctx.takeAll(.image)
-            if let g = ctx.imageGroup(images) { out.append(g) }
+            if let leadGallery { out.append(leadGallery) }
         case .video:
             if let m = ctx.take(.video) { out.append(ctx.block(for: m)) }
         case .audio:
@@ -75,6 +76,14 @@ public enum BlockSerializer {
             let all = available.filter { $0.kind == kind }
             available.removeAll { $0.kind == kind }
             return all
+        }
+
+        /// The images of the lowest-numbered gallery not placed yet, in draft order.
+        mutating func takeNextGallery() -> [MediaAttachment] {
+            guard let group = available.filter({ $0.kind == .image }).map({ $0.gallery ?? 0 }).min() else { return [] }
+            let images = available.filter { $0.kind == .image && ($0.gallery ?? 0) == group }
+            available.removeAll { $0.kind == .image && ($0.gallery ?? 0) == group }
+            return images
         }
 
         mutating func take(matching url: String) -> MediaAttachment? {
@@ -119,6 +128,10 @@ public enum BlockSerializer {
             Markdown.blocks(from: body).compactMap { b -> String? in
                 switch b {
                 case .paragraph(let text):
+                    if text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == BlockSerializer.galleryMarker {
+                        // Nothing left to place: the marker just disappears.
+                        return imageGroup(takeNextGallery())
+                    }
                     if let ref = Markdown.mediaReference(text) {
                         if let m = take(matching: ref.url) { return block(for: m) }
                         return BlockMarkup.image(id: nil, src: ref.url, alt: ref.alt, captionHTML: "")
@@ -145,12 +158,15 @@ public enum BlockSerializer {
         /// Media not placed yet: images (one image or a gallery), then each video, then each audio file.
         mutating func leftoverBlocks() -> [String] {
             var out: [String] = []
-            if let g = imageGroup(takeAll(.image)) { out.append(g) }
+            while let g = imageGroup(takeNextGallery()) { out.append(g) }
             out += takeAll(.video).map(block(for:))
             out += takeAll(.audio).map(block(for:))
             return out
         }
     }
+
+    /// A line of body text that is only this places the next gallery there.
+    public static let galleryMarker = "[gallery]"
 
     /// Captions are plain text: escaped, with line breaks kept.
     static func captionHTML(_ caption: String) -> String {

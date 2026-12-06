@@ -8,6 +8,7 @@ import NPCore
 ///   --test-site <address> <user> <password-file>   connect a site with throwaway storage
 ///   --test-body <text>                             put text in the composer once connected
 ///   --test-url <notchpress://…>                    handle a URL command once connected
+///   --test-library [--test-upload <file>]          open the media library, optionally upload a file to it
 ///   --test-send                                    send the post and print the outcome
 enum DebugHarness {
     static var isActive: Bool { CommandLine.arguments.contains("--test-site") }
@@ -50,6 +51,14 @@ enum DebugHarness {
                 print("test: handled url, format=\(store.draft.format.rawValue) link=\(store.draft.linkURL?.absoluteString ?? "-") body=\(store.draft.body.prefix(60)) offer=\(store.shotOffer != nil)")
             }
             if let body = value(after: "--test-body") { store.draft.body = body; store.touch() }
+            if CommandLine.arguments.contains("--test-library") {
+                store.openLibrary()
+                notch.open(.notice)
+                if let file = value(after: "--test-upload") { store.uploadToLibrary([URL(fileURLWithPath: file)]) }
+                try? await Task.sleep(for: .seconds(3))
+                print("test: library items=\(store.library.count) uploads=\(store.libraryUploads.count) error=\(store.libraryError ?? "-")")
+                if let first = store.library.first { store.toggleInPost(first); print("test: picked \(first.kind.rawValue), post media=\(store.draft.media.count) format=\(store.draft.format.rawValue)") }
+            }
             guard CommandLine.arguments.contains("--test-send") else { return }
             try? await Task.sleep(for: .seconds(2))
             store.draft.intent = .draft

@@ -26,6 +26,9 @@ public struct MediaAttachment: Codable, Hashable, Sendable, Identifiable {
     public var width: Int?
     public var height: Int?
     public var state: UploadState
+    /// Which gallery an image belongs to, counting from 0. Nil means the first. Images that share a
+    /// number are shown together; a post can hold several galleries.
+    public var gallery: Int?
 
     public init(id: UUID = UUID(), kind: MediaKind, localURL: URL? = nil, filename: String, mimeType: String,
                 remoteID: Int? = nil, remoteURL: URL? = nil, remoteSiteID: UUID? = nil, videoPressGUID: String? = nil,
@@ -121,6 +124,7 @@ public struct Draft: Codable, Hashable, Sendable, Identifiable {
     public var title: String
     /// The text the person typed. Blank lines separate paragraphs. Light Markdown is allowed
     /// (**bold**, _italic_, `code`, [links](url), lines starting with `> `, `- ` and `# `).
+    /// A line that is only `[gallery]` marks where the next gallery goes.
     public var body: String
     /// For link posts: the URL being shared.
     public var linkURL: URL?

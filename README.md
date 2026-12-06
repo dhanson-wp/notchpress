@@ -32,6 +32,7 @@ It works with any WordPress site, and it only shows what your site supports.
 - **Publish now, or later.** Schedule a post, save it as a draft on your site, or publish it privately.
 - **Jetpack Social and newsletter controls**, on WordPress.com and Jetpack sites. A plain self-hosted site never sees them.
 - **Capture from anywhere.** Drag links, images, video, or text onto the notch. Paste. Pick from your recent clipboard. Grab the current browser tab with a hotkey. Use "Quote in NotchPress" from the Services menu.
+- **Your media library, in the notch.** Pick something you've already uploaded, or drop files in to upload them without making a post. Video goes to VideoPress where your site has it.
 - **Your drafts are safe.** Everything saves on your Mac first. If your site can't be reached, the post waits and tries again.
 - **Bring your own AI.** Use your own API key, a local model, or Apple's on-device model for title ideas, tags, alt text, and proofreading. Or connect Claude, ChatGPT, Cursor, and other MCP apps and let them draft for you. Nothing an AI writes gets published until you click.
 
@@ -76,6 +77,9 @@ You can change the first two in Settings.
 - [x] Categories, tags, and custom taxonomies
 - [x] Scheduling, drafts, and private posts
 - [x] Image, video, and audio uploads with alt text
+- [x] VideoPress uploads on sites that have it
+- [x] Media library: pick existing media, or upload without making a post
+- [x] Several galleries in one post
 - [x] Jetpack Social, newsletter, SEO, and ActivityPub options
 - [x] Clipboard tray and grab current tab
 - [x] Reopen and edit recent posts

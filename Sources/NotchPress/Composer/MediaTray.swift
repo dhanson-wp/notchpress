@@ -11,12 +11,25 @@ struct MediaTray: View {
         VStack(alignment: .leading, spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(store.draft.media) { item in
+                    ForEach(ordered) { item in
+                        if galleryCount > 1, item.id == firstOfGallery[item.gallery ?? 0], item.kind == .image {
+                            Text("Gallery \((galleries.firstIndex(of: item.gallery ?? 0) ?? 0) + 1)")
+                                .font(Theme.font(10, .semibold)).foregroundStyle(Theme.textTertiary)
+                                .rotationEffect(.degrees(-90)).fixedSize().frame(width: 14, height: 72)
+                        }
                         MediaTile(item: item, selected: editing == item.id) {
                             withAnimation(Motion.resize) { editing = editing == item.id ? nil : item.id }
                         } remove: {
                             if editing == item.id { editing = nil }
                             store.removeMedia(item.id)
+                        }
+                        .contextMenu {
+                            if item.kind == .image, galleryCount > 1 {
+                                ForEach(Array(galleries.enumerated()), id: \.element) { index, gallery in
+                                    if gallery != (item.gallery ?? 0) { Button("Move to gallery \(index + 1)") { store.moveMedia(item.id, toGallery: gallery) } }
+                                }
+                            }
+                            Button("Remove", role: .destructive) { store.removeMedia(item.id) }
                         }
                         .transition(.scale(scale: 0.9).combined(with: .opacity))
                     }
@@ -35,6 +48,20 @@ struct MediaTray: View {
                     .buttonStyle(PressableStyle())
                     .help("Add images, video, or audio")
                     .accessibilityLabel("Add images, video, or audio")
+                    if canAddGallery {
+                        Button { store.startNewGallery() } label: {
+                            VStack(spacing: 5) {
+                                Image(systemName: "rectangle.stack.badge.plus").font(.system(size: 15, weight: .medium))
+                                Text("New\ngallery").font(Theme.font(10)).multilineTextAlignment(.center)
+                            }
+                            .foregroundStyle(Theme.textSecondary)
+                            .frame(width: 72, height: 72)
+                            .background(Theme.fill.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .contentShape(RoundedRectangle(cornerRadius: 12))
+                        }
+                        .buttonStyle(PressableStyle())
+                        .help("Start another gallery in this post")
+                    }
                 }
                 .padding(.vertical, 1)
             }
@@ -59,6 +86,25 @@ struct MediaTray: View {
                 .transition(.notchSwap)
             }
         }
+    }
+
+    /// Gallery numbers in use, lowest first.
+    private var galleries: [Int] { Array(Set(store.draft.media.filter { $0.kind == .image }.map { $0.gallery ?? 0 })).sorted() }
+    private var galleryCount: Int { galleries.count }
+    /// Images grouped by gallery, then everything else, keeping the order things were added in.
+    private var ordered: [MediaAttachment] {
+        let images = store.draft.media.filter { $0.kind == .image }
+        return galleries.flatMap { g in images.filter { ($0.gallery ?? 0) == g } } + store.draft.media.filter { $0.kind != .image }
+    }
+    private var firstOfGallery: [Int: UUID] {
+        var first: [Int: UUID] = [:]
+        for item in store.draft.media where item.kind == .image && first[item.gallery ?? 0] == nil { first[item.gallery ?? 0] = item.id }
+        return first
+    }
+    /// Another gallery makes sense once the current one has at least two images.
+    private var canAddGallery: Bool {
+        [.gallery, .standard].contains(store.draft.format)
+            && store.draft.media.filter { $0.kind == .image && ($0.gallery ?? 0) == store.activeGallery }.count >= 2
     }
 
     /// Looks the attachment up by id each time, so a removed or reordered item can't be written out of range.

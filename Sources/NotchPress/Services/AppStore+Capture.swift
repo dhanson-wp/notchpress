@@ -67,6 +67,11 @@ extension AppStore {
             for provider in providers {
                 if let item = await Self.capturedItem(from: provider) { items.append(item) }
             }
+            // With the media library open, a drop goes to the library, not into a post.
+            if route == .library {
+                uploadToLibrary(items.compactMap { if case .file(let url) = $0 { url } else { nil } })
+                return
+            }
             ingest(items)
             focusToken += 1
         }

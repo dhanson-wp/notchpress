@@ -37,6 +37,7 @@ struct NotchContent: View {
                 case .composer: ComposerView(store: store)
                 case .drafts: DraftsView(store: store)
                 case .clipboard: ClipboardView(store: store)
+                case .library: LibraryView(store: store)
                 case .welcome: WelcomeView(store: store)
                 }
             }
@@ -165,7 +166,8 @@ struct EditorView: View {
         case .aside: "A quick aside…"
         case .link: "Why it's worth a click (optional)"
         case .quote: "The quote"
-        case .image, .gallery: "Caption (optional)"
+        case .image: "Caption (optional)"
+        case .gallery: "Write about these (optional). Markdown works."
         case .video, .audio: "Say something about it (optional)"
         case .standard, .chat: "Write…"
         }

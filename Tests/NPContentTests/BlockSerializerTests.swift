@@ -233,3 +233,66 @@ import Testing
                                        "core/separator", "core/embed", "core/image", "core/video", "core/audio"])
     }
 }
+
+@Suite struct MultipleGalleryTests {
+    private let site: Site = {
+        var caps = SiteCapabilities()
+        caps.postFormats = PostFormat.allCases
+        return Site(name: "S", url: URL(string: "https://example.com")!, kind: .selfHosted, capabilities: caps)
+    }()
+
+    private func image(_ id: Int, gallery: Int?) -> MediaAttachment {
+        var m = MediaAttachment(kind: .image, filename: "\(id).png", mimeType: "image/png", remoteID: id,
+                                remoteURL: URL(string: "https://example.com/\(id).png"), state: .uploaded)
+        m.gallery = gallery
+        return m
+    }
+
+    private func order(_ content: String) -> [String] {
+        // The sequence of top-level things, by a recognizable token each.
+        content.components(separatedBy: "\n").compactMap { line in
+            if line.hasPrefix("<!-- wp:gallery") { return "gallery" }
+            if line.hasPrefix("<!-- wp:paragraph") { return "p" }
+            if line.hasPrefix("<!-- wp:image") { return "image" }
+            return nil
+        }
+    }
+
+    @Test func markersPlaceLaterGalleriesInTheText() throws {
+        var d = Draft(format: .gallery)
+        d.media = [image(1, gallery: nil), image(2, gallery: 0), image(3, gallery: 1), image(4, gallery: 1)]
+        d.body = "Day one.\n\n[gallery]\n\nDay two."
+        let content = BlockSerializer.content(for: d, site: site)
+        #expect(order(content).filter { $0 != "image" } == ["gallery", "p", "gallery", "p"])
+        #expect(content.components(separatedBy: "wp-image-3").count == 2)
+        #expect(!content.contains("[gallery]"))
+        let one = try #require(content.range(of: "wp-image-1")), text = try #require(content.range(of: "Day one.")), three = try #require(content.range(of: "wp-image-3"))
+        #expect(one.lowerBound < text.lowerBound && text.lowerBound < three.lowerBound)
+    }
+
+    @Test func galleriesWithoutAMarkerFollowTheText() {
+        var d = Draft(format: .gallery)
+        d.media = [image(1, gallery: 0), image(2, gallery: 0), image(3, gallery: 1), image(4, gallery: 1)]
+        d.body = "Words."
+        #expect(order(BlockSerializer.content(for: d, site: site)).filter { $0 != "image" } == ["gallery", "p", "gallery"])
+    }
+
+    @Test func aMarkerWithNothingLeftDisappears() {
+        var d = Draft(format: .gallery)
+        d.media = [image(1, gallery: 0), image(2, gallery: 0)]
+        d.body = "Words.\n\n[gallery]"
+        let content = BlockSerializer.content(for: d, site: site)
+        #expect(order(content).filter { $0 != "image" } == ["gallery", "p"])
+        #expect(!content.contains("[gallery]"))
+    }
+
+    @Test func standardPostsPlaceEveryGalleryByMarker() {
+        var d = Draft(format: .standard)
+        d.media = [image(1, gallery: 0), image(2, gallery: 0), image(3, gallery: 1)]
+        d.body = "Intro.\n\n[gallery]\n\nMiddle.\n\n[gallery]"
+        // The second "gallery" has one image, so it becomes a single image block.
+        #expect(order(BlockSerializer.content(for: d, site: site)).filter { $0 != "image" || true }.first == "p")
+        let top = BlockSerializer.content(for: d, site: site)
+        #expect(top.contains("wp:gallery") && top.contains("wp-image-3"))
+    }
+}

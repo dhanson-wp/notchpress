@@ -1,5 +1,6 @@
 import AppKit
 import NPCore
+import NPWordPress
 import SwiftUI
 
 /// What the open notch is showing.
@@ -7,6 +8,8 @@ enum Route: Equatable {
     case composer
     case drafts
     case clipboard
+    /// The site's media library: pick something already uploaded, or upload without making a post.
+    case library
     case welcome
 }
 
@@ -68,6 +71,19 @@ final class AppStore {
     /// WordPress.com sites found after sign-in, waiting for the person to pick which to add.
     var wpcomCandidates: [Site] = []
     var mcpPort: UInt16?
+
+    // Media library
+    var library: [LibraryMedia] = []
+    var libraryLoading = false
+    var libraryFilter: MediaKind?
+    var librarySearch = ""
+    var libraryHasMore = false
+    var libraryError: String?
+    var libraryUploads: [LibraryUpload] = []
+    @ObservationIgnored var libraryPage = 1
+    @ObservationIgnored var libraryTask: Task<Void, Never>?
+    /// The gallery new images join. A post can hold several.
+    var activeGallery = 0
 
     /// Drafts with a send in flight, so nothing sends the same draft twice.
     var sending: Set<UUID> = []
@@ -153,6 +169,7 @@ final class AppStore {
         flushSave()
         withAnimation(Motion.resize) {
             draft = makeDraft(format: format ?? draft.format)
+            activeGallery = 0
             showOptions = false
             publish = .idle
             aiTitleIdeas = []; aiTagIdeas = []
@@ -165,6 +182,7 @@ final class AppStore {
         flushSave()
         withAnimation(Motion.resize) {
             draft = saved
+            activeGallery = saved.media.compactMap(\.gallery).max() ?? 0
             publish = .idle
             aiTitleIdeas = []; aiTagIdeas = []
             route = .composer
@@ -235,8 +253,9 @@ final class AppStore {
             guard let kind = Media.kind(for: url) else { continue }
             guard let copy = try? persistence.importMedia(from: url, draftID: draft.id) else { continue }
             let size = Media.pixelSize(of: copy)
-            let item = MediaAttachment(kind: kind, localURL: copy, filename: copy.lastPathComponent, mimeType: Media.mimeType(for: copy),
+            var item = MediaAttachment(kind: kind, localURL: copy, filename: copy.lastPathComponent, mimeType: Media.mimeType(for: copy),
                                        width: size?.width, height: size?.height)
+            if kind == .image, activeGallery > 0 { item.gallery = activeGallery }
             withAnimation(Motion.resize) { draft.media.append(item) }
             added += 1
         }
@@ -247,8 +266,9 @@ final class AppStore {
         let name = suggestedName ?? "image-\(Int(Date().timeIntervalSince1970)).png"
         guard let copy = try? persistence.importMedia(data: imageData, filename: name, draftID: draft.id) else { return }
         let size = Media.pixelSize(of: copy)
-        let item = MediaAttachment(kind: .image, localURL: copy, filename: copy.lastPathComponent, mimeType: Media.mimeType(for: copy),
+        var item = MediaAttachment(kind: .image, localURL: copy, filename: copy.lastPathComponent, mimeType: Media.mimeType(for: copy),
                                    width: size?.width, height: size?.height)
+        if activeGallery > 0 { item.gallery = activeGallery }
         withAnimation(Motion.resize) { draft.media.append(item) }
         settleFormatForMedia()
         touch()
@@ -277,6 +297,26 @@ final class AppStore {
         }
     }
 
+    /// Starts another gallery in this post and marks where it goes in the text.
+    func startNewGallery() {
+        let highest = draft.media.filter { $0.kind == .image }.map { $0.gallery ?? 0 }.max() ?? -1
+        guard highest >= 0 else { return }
+        withAnimation(Motion.resize) {
+            activeGallery = highest + 1
+            let body = draft.body.trimmingCharacters(in: .whitespacesAndNewlines)
+            draft.body = body.isEmpty ? "[gallery]" : body + "\n\n[gallery]"
+            if draft.format == .image, formats.contains(.gallery) { draft.format = .gallery }
+        }
+        touch()
+        say("New gallery started. The [gallery] line in your text marks where it goes.")
+    }
+
+    func moveMedia(_ id: UUID, toGallery gallery: Int) {
+        guard let i = draft.media.firstIndex(where: { $0.id == id }) else { return }
+        withAnimation(Motion.resize) { draft.media[i].gallery = gallery == 0 ? nil : gallery }
+        touch()
+    }
+
     // MARK: Notices
 
     func say(_ text: String, isError: Bool = false) {
@@ -294,6 +334,14 @@ enum AddSiteState: Equatable {
     case working(String)
     case waitingForBrowser(String)
     case failed(String)
+}
+
+/// A file on its way to the media library with no post attached.
+struct LibraryUpload: Identifiable, Equatable {
+    let id = UUID()
+    var name: String
+    var progress: Double = 0
+    var failure: String?
 }
 
 struct ClipboardItem: Identifiable, Equatable {
