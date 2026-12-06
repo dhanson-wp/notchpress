@@ -13,6 +13,8 @@ final class NotchController {
     private var orderOutWork: DispatchWorkItem?
     private var peekWork: DispatchWorkItem?
     private var dragPasteboardCount = NSPasteboard(name: .drag).changeCount
+    /// Set by a press outside the open notch; the notch closes when it's released, unless it became a drag.
+    private var closeOnRelease = false
     /// Bumped by every open and close, so a deferred phase change can tell it has been overtaken.
     private var generation = 0
     /// Set when the notch closes with the pointer still on it, so it doesn't spring straight back open.
@@ -174,6 +176,8 @@ final class NotchController {
         // Wait a tick: a menu or sheet of ours may be about to become key.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             guard let self, self.isOpen, !self.holdOpen else { return }
+            // A press outside may be the start of a drag toward the notch; the release decides.
+            if self.closeOnRelease || self.model.dragInFlight { return }
             if let key = NSApp.keyWindow, key !== self.panel, key.isVisible { return }
             if self.panel.isKeyWindow { return }
             if self.pointerIsOverShape(padding: 0) { return }
@@ -242,20 +246,32 @@ final class NotchController {
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved], handler: moved) { monitors.append(m) }
         if let m = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved], handler: { moved($0); return $0 }) { monitors.append(m) }
 
-        // A click anywhere outside our windows dismisses the notch.
-        if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] _ in
+        // A click anywhere outside our windows dismisses the notch. A left press waits for its release:
+        // if it turns into a drag instead (a file picked up in Finder, say), the open post stays put
+        // so the drag can be dropped into it.
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] event in
             guard let self else { return }
             self.dragPasteboardCount = NSPasteboard(name: .drag).changeCount
-            if self.isOpen, !self.holdOpen { self.close() }
+            guard self.isOpen, !self.holdOpen else { return }
+            if event.type == .leftMouseDown { self.closeOnRelease = true } else { self.close() }
         }) { monitors.append(m) }
 
         // A drag that carries content makes the notch offer itself as a target.
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDragged], handler: { [weak self] _ in
             guard let self else { return }
-            if !self.model.dragInFlight, NSPasteboard(name: .drag).changeCount != self.dragPasteboardCount { self.model.dragInFlight = true }
+            if !self.model.dragInFlight, NSPasteboard(name: .drag).changeCount != self.dragPasteboardCount {
+                self.model.dragInFlight = true
+                DropLog.log.notice("drag started phase=\(String(describing: self.model.phase), privacy: .public)")
+            }
             if self.model.dragInFlight { self.dragMoved() }
         }) { monitors.append(m) }
-        if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseUp], handler: { [weak self] _ in self?.dragEnded() }) { monitors.append(m) }
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseUp], handler: { [weak self] _ in
+            guard let self else { return }
+            let pendingClose = self.closeOnRelease
+            self.closeOnRelease = false
+            if self.model.dragInFlight { self.dragEnded() }
+            else if pendingClose, self.isOpen, !self.holdOpen { self.close() }
+        }) { monitors.append(m) }
     }
 
     /// The drop zone is only offered when a drag comes close to the notch, and it's withdrawn as soon
@@ -285,6 +301,7 @@ final class NotchController {
 
     private func dragEnded() {
         guard model.dragInFlight else { return }
+        DropLog.log.notice("drag ended phase=\(String(describing: self.model.phase), privacy: .public) targeted=\(self.model.isDropTargeted)")
         dragPasteboardCount = NSPasteboard(name: .drag).changeCount
         // Give a drop on the notch a moment to be handled before deciding nothing landed.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in

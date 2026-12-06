@@ -1,5 +1,12 @@
+import os
 import SwiftUI
 import UniformTypeIdentifiers
+
+/// Drag and drop is hard to watch from outside, so its steps go to the system log:
+/// `log stream --predicate 'subsystem == "com.derekhanson.notchpress" AND category == "drop"'`
+enum DropLog {
+    static let log = Logger(subsystem: "com.derekhanson.notchpress", category: "drop")
+}
 
 /// The notch itself: a black shape that rests on the hardware notch and grows to hold content.
 struct NotchRootView<Content: View, Header: View>: View {
@@ -18,7 +25,9 @@ struct NotchRootView<Content: View, Header: View>: View {
     private var expanded: Bool { model.phase == .expanded }
 
     private var hoverPeek: Bool { model.phase == .peek && model.peekMessage == nil && !model.dragInFlight }
-    private var dropZone: Bool { model.phase == .peek && model.peekMessage == nil && model.dragInFlight }
+    /// While something is dragged toward the notch, the drop zone shows in place of everything else,
+    /// even over an open composer, so the drop can't fall into the text field by accident.
+    private var dropZone: Bool { model.phase != .collapsed && model.peekMessage == nil && model.dragInFlight }
     private var wingMessage: PeekMessage? { model.phase == .peek ? model.peekMessage.flatMap { $0.detail != nil ? $0 : nil } : nil }
 
     private var topRadius: CGFloat { model.phase == .collapsed ? 6 : 8 }
@@ -82,7 +91,7 @@ struct NotchRootView<Content: View, Header: View>: View {
                     .transition(.notchSwap)
             }
 
-            if expanded {
+            if expanded, !dropZone {
                 content()
                     .frame(width: expandedWidth)
                     .fixedSize(horizontal: false, vertical: true)
@@ -264,7 +273,7 @@ private struct NotchDropDelegate: DropDelegate {
 
     /// The drop zone's target under the pointer. Gaps between targets count as the nearest one.
     private func target(at point: CGPoint) -> NotchModel.DropTarget? {
-        guard model.phase == .peek, !model.dropTargetFrames.isEmpty else { return nil }
+        guard model.dragInFlight, !model.dropTargetFrames.isEmpty else { return nil }
         let frames = model.dropTargetFrames
         if let hit = frames.first(where: { $0.value.insetBy(dx: -4, dy: -6).contains(point) }) { return hit.key }
         // Below or beside the row, take the closest target horizontally.
@@ -272,6 +281,7 @@ private struct NotchDropDelegate: DropDelegate {
     }
 
     func dropEntered(info: DropInfo) {
+        DropLog.log.notice("dropEntered phase=\(String(describing: model.phase), privacy: .public)")
         model.isDropTargeted = true
         model.dropTarget = target(at: info.location)
     }
@@ -285,9 +295,13 @@ private struct NotchDropDelegate: DropDelegate {
         return DropProposal(operation: .copy)
     }
     func performDrop(info: DropInfo) -> Bool {
-        let t = model.phase == .peek ? (target(at: info.location) ?? model.dropTarget) : nil
+        let t = target(at: info.location) ?? model.dropTarget
+        let providers = info.itemProviders(for: Self.types)
+        DropLog.log.notice("performDrop target=\(String(describing: t), privacy: .public) providers=\(providers.count) types=\(providers.flatMap(\.registeredTypeIdentifiers).joined(separator: ","), privacy: .public)")
         model.isDropTargeted = false
         model.dropTarget = nil
-        return onDrop(info.itemProviders(for: Self.types), t)
+        let taken = onDrop(providers, t)
+        DropLog.log.notice("performDrop taken=\(taken)")
+        return taken
     }
 }

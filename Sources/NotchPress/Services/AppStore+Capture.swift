@@ -72,14 +72,25 @@ extension AppStore {
     ///   format (a fresh one if the current draft has content); `.current` adds to the draft as it is;
     ///   `.library` uploads files without making a post. Nil means a drop on the open composer.
     func handleDrop(_ providers: [NSItemProvider], target: NotchModel.DropTarget? = nil) -> Bool {
-        guard !providers.isEmpty else { return false }
+        // Read the drag pasteboard now, while the drop is still being performed. Item providers
+        // loaded later, after the drag has finished, can come back empty.
+        let immediate = Self.capturedItems(from: NSPasteboard(name: .drag))
+        DropLog.log.notice("handleDrop target=\(String(describing: target), privacy: .public) providers=\(providers.count) immediate=\(immediate.count)")
+        guard !providers.isEmpty || !immediate.isEmpty else { return false }
         // Open the composer only now that the drop has landed. Opening it while the drag was still
         // over the drop zone resized the window under the pointer, and the drop was lost.
         DispatchQueue.main.async { [weak self] in self?.notch?.open(.command) }
         Task {
-            var items: [CapturedItem] = []
-            for provider in providers {
-                if let item = await Self.capturedItem(from: provider) { items.append(item) }
+            var items = immediate
+            if items.isEmpty {
+                for provider in providers {
+                    if let item = await Self.capturedItem(from: provider) { items.append(item) }
+                }
+            }
+            DropLog.log.notice("handleDrop items=\(items.map { String(describing: $0).prefix(120) }.joined(separator: " | "), privacy: .public)")
+            if items.isEmpty {
+                say("That couldn't be read. Try dragging it again.", isError: true)
+                return
             }
             switch target {
             case .library:
@@ -102,6 +113,30 @@ extension AppStore {
             focusToken += 1
         }
         return true
+    }
+
+    /// What a drag pasteboard carries, read right away: files first, then web links, then images,
+    /// then text.
+    static func capturedItems(from pb: NSPasteboard) -> [CapturedItem] {
+        let files = (pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
+        if !files.isEmpty {
+            return files.compactMap { url in
+                if Media.kind(for: url) != nil { return .file(url) }
+                if UTType(filenameExtension: url.pathExtension)?.conforms(to: .text) == true,
+                   let text = try? String(contentsOf: url, encoding: .utf8), text.count < 20_000 { return .text(text) }
+                return nil
+            }
+        }
+        let links = ((pb.readObjects(forClasses: [NSURL.self]) as? [URL]) ?? []).filter { ["http", "https"].contains($0.scheme ?? "") }
+        if !links.isEmpty {
+            let title = pb.string(forType: NSPasteboard.PasteboardType("public.url-name"))
+            return links.map { .url($0, title: links.count == 1 ? title : nil) }
+        }
+        if pb.string(forType: .string)?.isEmpty != false, let png = Media.pngData(from: pb) {
+            return [.imageData(png, suggestedName: nil)]
+        }
+        if let text = pb.string(forType: .string), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return [.text(text)] }
+        return []
     }
 
     private static func capturedItem(from provider: NSItemProvider) async -> CapturedItem? {
