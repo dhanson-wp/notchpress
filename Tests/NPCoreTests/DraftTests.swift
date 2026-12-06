@@ -32,3 +32,16 @@ import Testing
         #expect(!text.contains("s3cret") && !text.contains("abcd"))
     }
 }
+
+@Test func pickedFormatClosesAnEmptyDraftToCapture() throws {
+    var d = Draft(format: .quote)
+    #expect(d.formatIsOpen)
+    d.formatPicked = true
+    #expect(d.isEmpty)
+    #expect(!d.formatIsOpen)
+    // Drafts saved before the flag existed still load, with the format open.
+    var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Draft())) as! [String: Any]
+    json.removeValue(forKey: "formatPicked")
+    let old = try JSONDecoder().decode(Draft.self, from: JSONSerialization.data(withJSONObject: json))
+    #expect(old.formatPicked == nil && old.formatIsOpen)
+}

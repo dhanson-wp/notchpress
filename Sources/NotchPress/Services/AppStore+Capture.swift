@@ -14,9 +14,10 @@ extension AppStore {
         if sites.isEmpty { say("Connect a site first.", isError: true); return }
         if startNew, !draft.isEmpty { newDraft() }
         let wasEmpty = draft.isEmpty
+        let formatOpen = draft.formatIsOpen
         var d = draft
-        var media = d.apply(items, site: site, replacingFormat: wasEmpty)
-        if wasEmpty, !formats.contains(d.format) { d.format = formats.contains(.standard) ? .standard : (formats.first ?? .standard) }
+        var media = d.apply(items, site: site, replacingFormat: formatOpen)
+        if formatOpen, !formats.contains(d.format) { d.format = formats.contains(.standard) ? .standard : (formats.first ?? .standard) }
         // A lone link landing on an empty link post should fill the link field, not the note.
         if wasEmpty, d.format == .link, d.linkURL == nil, let first = CaptureClassifier.urls(in: d.body).first, d.body.trimmingCharacters(in: .whitespacesAndNewlines) == first.absoluteString {
             d.linkURL = first; d.body = ""
@@ -58,19 +59,44 @@ extension AppStore {
         return false
     }
 
+    /// What the drop zone offers while something is dragged toward the notch.
+    var dropChoices: DropChoices {
+        DropChoices(formats: Array(formats.prefix(7)),
+                    current: draft.isEmpty ? nil : draft.format,
+                    library: route == .library)
+    }
+
     /// Handles a drop on the notch.
-    func handleDrop(_ providers: [NSItemProvider]) -> Bool {
+    ///
+    /// - Parameter target: Where in the drop zone it was let go. A format starts a post in that
+    ///   format (a fresh one if the current draft has content); `.current` adds to the draft as it is;
+    ///   `.library` uploads files without making a post. Nil means a drop on the open composer.
+    func handleDrop(_ providers: [NSItemProvider], target: NotchModel.DropTarget? = nil) -> Bool {
         guard !providers.isEmpty else { return false }
-        notch?.engage()
+        // Open the composer only now that the drop has landed. Opening it while the drag was still
+        // over the drop zone resized the window under the pointer, and the drop was lost.
+        DispatchQueue.main.async { [weak self] in self?.notch?.open(.command) }
         Task {
             var items: [CapturedItem] = []
             for provider in providers {
                 if let item = await Self.capturedItem(from: provider) { items.append(item) }
             }
-            // With the media library open, a drop goes to the library, not into a post.
-            if route == .library {
+            switch target {
+            case .library:
                 uploadToLibrary(items.compactMap { if case .file(let url) = $0 { url } else { nil } })
                 return
+            case .format(let format):
+                if !draft.isEmpty { newDraft(format: format) }
+                setFormat(format)
+                withAnimation(Motion.resize) { route = .composer }
+            case .current:
+                withAnimation(Motion.resize) { route = .composer }
+            case nil:
+                // With the media library open, a drop goes to the library, not into a post.
+                if route == .library {
+                    uploadToLibrary(items.compactMap { if case .file(let url) = $0 { url } else { nil } })
+                    return
+                }
             }
             ingest(items)
             focusToken += 1

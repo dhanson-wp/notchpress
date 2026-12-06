@@ -50,8 +50,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notch.install(root: NotchRootView(
             model: notch.model, expandedWidth: 640,
             onDismiss: { notch.close() },
-            onDragEnter: { notch.open(.drag) },
-            onDrop: { store.handleDrop($0) },
+            dropChoices: { store.dropChoices },
+            onDrop: { store.handleDrop($0, target: $1) },
             header: { NotchHeader(store: store) },
             content: { NotchContent(store: store) }
         ))

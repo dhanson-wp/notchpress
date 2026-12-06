@@ -96,6 +96,27 @@ public enum CaptureClassifier {
 }
 
 public extension Draft {
+    /// The format this draft should have given what is attached, out of the formats the site offers.
+    ///
+    /// Standard and quote posts hold any media under their text, so they never change. A format the
+    /// person picked is kept too, except that a picked image post becomes a gallery when a second
+    /// image arrives. Otherwise video makes a video post, several images a gallery, and so on.
+    func formatSettledForMedia(available: [PostFormat]) -> PostFormat {
+        guard format != .standard, format != .quote else { return format }
+        let images = media.filter { $0.kind == .image }.count
+        let hasVideo = media.contains { $0.kind == .video }
+        let hasAudio = media.contains { $0.kind == .audio }
+        var wanted = format
+        if formatPicked == true {
+            if format == .image, images > 1 { wanted = .gallery }
+        } else if hasVideo { wanted = .video }
+        else if hasAudio, images == 0 { wanted = .audio }
+        else if images > 1 { wanted = .gallery }
+        else if images == 1, [.status, .aside, .gallery, .link].contains(format), linkURL == nil { wanted = .image }
+        else if images == 1, format == .gallery { wanted = .image }
+        return available.contains(wanted) ? wanted : format
+    }
+
     /// Folds captured links and text into the draft and returns the files and image data, which the
     /// app copies into its store and attaches itself.
     ///

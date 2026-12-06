@@ -1,4 +1,5 @@
 import AppKit
+import NPContent
 import NPCore
 import NPWordPress
 import SwiftUI
@@ -236,11 +237,12 @@ final class AppStore {
     }
 
     func setFormat(_ format: PostFormat) {
-        guard draft.format != format else { return }
+        guard draft.format != format else { draft.formatPicked = true; return }
         withAnimation(Motion.resize) {
             // Moving between link and text formats shouldn't strand what was typed.
             if draft.format == .link, format != .link, let url = draft.linkURL, draft.body.isEmpty { draft.body = url.absoluteString; draft.linkURL = nil; draft.linkPreview = nil }
             draft.format = format
+            draft.formatPicked = true
         }
         touch()
     }
@@ -280,19 +282,10 @@ final class AppStore {
         touch()
     }
 
-    /// Keeps the format in step with what is attached, without overriding a deliberate choice of standard.
+    /// Keeps the format in step with what is attached, without overriding a format the person picked.
     private func settleFormatForMedia() {
-        guard draft.format != .standard else { return }
-        let images = draft.media.filter { $0.kind == .image }.count
-        let hasVideo = draft.media.contains { $0.kind == .video }
-        let hasAudio = draft.media.contains { $0.kind == .audio }
-        var wanted = draft.format
-        if hasVideo { wanted = .video }
-        else if hasAudio, images == 0 { wanted = .audio }
-        else if images > 1 { wanted = .gallery }
-        else if images == 1, [.status, .aside, .gallery, .link].contains(draft.format), draft.linkURL == nil { wanted = .image }
-        else if images == 1, draft.format == .gallery { wanted = .image }
-        if wanted != draft.format, formats.contains(wanted) {
+        let wanted = draft.formatSettledForMedia(available: formats)
+        if wanted != draft.format {
             withAnimation(Motion.resize) { draft.format = wanted }
         }
     }

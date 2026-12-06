@@ -40,7 +40,12 @@ final class NotchController {
         sensorView.onEnter = { [weak self] in self?.pointerReachedNotch() }
         sensorView.onExit = { [weak self] in self?.pointerLeftNotch() }
         sensorView.onClick = { [weak self] in self?.open(.menu) }
-        sensorView.onDragEnter = { [weak self] in self?.open(.drag) }
+        // A drag reaching the notch itself offers the drop zone, even if the drag monitor missed its start.
+        sensorView.onDragEnter = { [weak self] in
+            guard let self else { return }
+            self.model.dragInFlight = true
+            self.dragMoved()
+        }
 
         layoutWindows()
         sensor.orderFrontRegardless()

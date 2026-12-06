@@ -6,10 +6,11 @@ struct NotchRootView<Content: View, Header: View>: View {
     @Bindable var model: NotchModel
     var expandedWidth: CGFloat
     var onDismiss: () -> Void
-    /// Called when a drag carrying content moves onto the notch.
-    var onDragEnter: () -> Void = {}
-    /// Receives whatever was dropped. Return true when it was taken.
-    var onDrop: ([NSItemProvider]) -> Bool = { _ in false }
+    /// What the drop zone offers while something is dragged toward the notch.
+    var dropChoices: () -> DropChoices = { .none }
+    /// Receives whatever was dropped, and which part of the drop zone it was let go on (nil when it
+    /// landed on the open composer). Return true when it was taken.
+    var onDrop: ([NSItemProvider], NotchModel.DropTarget?) -> Bool = { _, _ in false }
     @ViewBuilder var header: () -> Header
     @ViewBuilder var content: () -> Content
 
@@ -35,7 +36,7 @@ struct NotchRootView<Content: View, Header: View>: View {
         case .peek:
             if wingMessage != nil { max(notch.width + 210, 400) }
             else if model.peekMessage != nil { 440 }
-            else if model.dragInFlight { 540 }
+            else if model.dragInFlight { 600 }
             else { max(notch.width + 194, 384) }
         case .expanded: expandedWidth
         }
@@ -77,7 +78,7 @@ struct NotchRootView<Content: View, Header: View>: View {
                 PeekLabel(message: message)
                     .transition(.notchSwap)
             } else if dropZone {
-                DropZone(targeted: model.isDropTargeted)
+                DropZone(model: model, choices: dropChoices())
                     .transition(.notchSwap)
             }
 
@@ -104,11 +105,14 @@ struct NotchRootView<Content: View, Header: View>: View {
             }
         }
         .shadow(color: .black.opacity(model.phase == .collapsed ? 0 : 0.35), radius: model.phase == .collapsed ? 0 : 15, y: model.phase == .collapsed ? 0 : 18)
-        .scaleEffect(model.isDropTargeted && !Motion.reduce ? 1.03 : 1, anchor: .top)
+        // No swelling while the drop zone is up: its targets are found by where the pointer is,
+        // and that has to match what is drawn.
+        .scaleEffect(model.isDropTargeted && !dropZone && !Motion.reduce ? 1.03 : 1, anchor: .top)
         .animation(Motion.open, value: model.isDropTargeted)
         .animation(Motion.resize, value: model.peekMessage)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("canvas")) } action: { model.shapeFrame = $0 }
-        .onDrop(of: [.fileURL, .url, .image, .movie, .audio, .plainText, .utf8PlainText], delegate: NotchDropDelegate(model: model, onEnter: onDragEnter, onDrop: onDrop))
+        .coordinateSpace(name: NotchDropDelegate.space)
+        .onDrop(of: NotchDropDelegate.types, delegate: NotchDropDelegate(model: model, onDrop: onDrop))
     }
 }
 
@@ -169,24 +173,59 @@ private nonisolated struct CheckShape: Shape {
     }
 }
 
-/// Shown while something is being dragged: a wide, obvious place to let go.
+/// Shown while something is being dragged toward the notch: one target per format, so where you let
+/// go decides what kind of post it becomes, plus the draft in progress when there is one.
 private struct DropZone: View {
-    var targeted: Bool
+    let model: NotchModel
+    let choices: DropChoices
+
+    private var caption: String {
+        if choices.library { return "Drop on Library to upload, or on a format to start a post" }
+        if choices.current != nil { return "Add to this post, or drop on a format to start a new one" }
+        return "Drop on a format to start a post"
+    }
+
     var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "arrow.down.to.line").font(.system(size: 20, weight: .medium))
-                .foregroundStyle(targeted ? Theme.accentBright : Theme.textSecondary)
-            Text("Drop to post").font(Theme.font(15, .semibold)).foregroundStyle(Theme.text)
-            Text("Links, images, video, or text").font(Theme.font(12)).foregroundStyle(Theme.textSecondary)
+        VStack(spacing: 8) {
+            Text(caption).font(Theme.font(12)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+            HStack(spacing: 6) {
+                if let current = choices.current {
+                    tile(.current, symbol: current.symbol, title: "This post", detail: current.label, prominent: true)
+                }
+                ForEach(choices.formats) { format in
+                    tile(.format(format), symbol: format.symbol, title: format.label)
+                }
+                if choices.library {
+                    tile(.library, symbol: "photo.on.rectangle.angled", title: "Library", prominent: true)
+                }
+            }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 126)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(targeted ? Theme.accent.opacity(0.18) : Theme.fill.opacity(0.6)))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(targeted ? Theme.accentBright : Theme.hairline.opacity(1.8), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
         .padding(.horizontal, 14)
         .padding(.top, 4)
         .padding(.bottom, 14)
-        .animation(.easeOut(duration: 0.2), value: targeted)
+        .animation(.easeOut(duration: 0.15), value: model.dropTarget)
+    }
+
+    private func tile(_ target: NotchModel.DropTarget, symbol: String, title: String, detail: String? = nil, prominent: Bool = false) -> some View {
+        let on = model.dropTarget == target
+        return VStack(spacing: 5) {
+            Image(systemName: symbol).font(.system(size: 17, weight: .medium))
+                .foregroundStyle(on ? Theme.accentBright : (prominent ? Theme.text : Theme.textSecondary))
+            Text(title).font(Theme.font(11.5, .semibold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
+            if let detail {
+                Text(detail).font(Theme.font(10.5)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+            }
+        }
+        .frame(width: prominent ? 96 : nil, height: 76)
+        .frame(maxWidth: prominent ? nil : .infinity)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(on ? Theme.accent.opacity(0.22) : Theme.fill.opacity(prominent ? 0.9 : 0.6)))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .strokeBorder(on ? Theme.accentBright : Theme.hairline.opacity(1.8), style: StrokeStyle(lineWidth: on ? 1.5 : 1, dash: on ? [] : [4, 3])))
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(NotchDropDelegate.space)) } action: { model.dropTargetFrames[target] = $0 }
+        .onDisappear { model.dropTargetFrames[target] = nil }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(detail.map { "\(title), \($0)" } ?? title)
     }
 }
 
@@ -218,18 +257,37 @@ private struct PeekLabel: View {
 }
 
 private struct NotchDropDelegate: DropDelegate {
+    static let space = "notchShell"
+    static let types: [UTType] = [.fileURL, .url, .image, .movie, .audio, .plainText, .utf8PlainText]
     let model: NotchModel
-    let onEnter: () -> Void
-    let onDrop: ([NSItemProvider]) -> Bool
+    let onDrop: ([NSItemProvider], NotchModel.DropTarget?) -> Bool
+
+    /// The drop zone's target under the pointer. Gaps between targets count as the nearest one.
+    private func target(at point: CGPoint) -> NotchModel.DropTarget? {
+        guard model.phase == .peek, !model.dropTargetFrames.isEmpty else { return nil }
+        let frames = model.dropTargetFrames
+        if let hit = frames.first(where: { $0.value.insetBy(dx: -4, dy: -6).contains(point) }) { return hit.key }
+        // Below or beside the row, take the closest target horizontally.
+        return frames.min { abs($0.value.midX - point.x) < abs($1.value.midX - point.x) }?.key
+    }
 
     func dropEntered(info: DropInfo) {
         model.isDropTargeted = true
-        onEnter()
+        model.dropTarget = target(at: info.location)
     }
-    func dropExited(info: DropInfo) { model.isDropTargeted = false }
-    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .copy) }
-    func performDrop(info: DropInfo) -> Bool {
+    func dropExited(info: DropInfo) {
         model.isDropTargeted = false
-        return onDrop(info.itemProviders(for: [.fileURL, .url, .image, .movie, .audio, .plainText, .utf8PlainText]))
+        model.dropTarget = nil
+    }
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        let t = target(at: info.location)
+        if t != model.dropTarget { model.dropTarget = t }
+        return DropProposal(operation: .copy)
+    }
+    func performDrop(info: DropInfo) -> Bool {
+        let t = model.phase == .peek ? (target(at: info.location) ?? model.dropTarget) : nil
+        model.isDropTargeted = false
+        model.dropTarget = nil
+        return onDrop(info.itemProviders(for: Self.types), t)
     }
 }
