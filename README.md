@@ -52,7 +52,29 @@ It works with any WordPress site, and it only shows what your site supports.
 - macOS **14 Sonoma** or later (it also runs on Macs without a notch, hanging from the top of the screen)
 - A WordPress site, version 5.6 or later
 
-There's no download yet. Signed releases and a Homebrew cask are on the roadmap. For now, [build it from source](#building-from-source); it takes one command.
+1. Download `NotchPress-0.1.0.dmg` from the [latest release](https://github.com/dhanson-wp/notchpress/releases/latest).
+2. Open it and drag NotchPress into your Applications folder.
+3. Open NotchPress from Applications.
+
+### The first launch
+
+This first release isn't notarized by Apple yet, so macOS stops it the first time and says it can't check the app. You only have to get past that once:
+
+1. Try to open NotchPress, then click **Done** on the warning.
+2. Open **System Settings**, go to **Privacy & Security**, and scroll down to **Security**.
+3. Click **Open Anyway** next to the NotchPress message, and confirm.
+
+On macOS 14 you can skip Settings: Control-click NotchPress in Applications, choose **Open**, and click **Open** again.
+
+If you'd rather use Terminal, this does the same thing:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/NotchPress.app
+```
+
+Every release lists SHA-256 checksums so you can check your download. You can also [build it from source](#building-from-source); it takes one command.
+
+The download connects to your site by its address, which works with any WordPress site, WordPress.com included. Signing in with a WordPress.com account is only in builds you make yourself for now; [here's why](#wordpresscom-sign-in).
 
 ## Usage
 
@@ -85,7 +107,8 @@ You can change the first two in Settings.
 - [x] Reopen and edit recent posts
 - [x] Bring your own AI, plus a built-in MCP server
 - [x] `notchpress://` links for Raycast, Alfred, and screenshot tools
-- [ ] Signed, notarized releases with auto-update
+- [x] A download: universal `.dmg` on GitHub releases
+- [ ] Notarized releases with auto-update
 - [ ] Homebrew cask
 - [ ] Share menu extension
 - [ ] Shortcuts actions
