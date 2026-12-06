@@ -38,7 +38,7 @@ mkdir -p "$src"
 git -C "$here" archive HEAD | tar -x -C "$src"
 
 env -u WPCOM_CLIENT_ID -u WPCOM_CLIENT_SECRET -u WPCOM_REDIRECT_URI -u WPCOM_BROKER_URL \
-  NP_SCRATCH="$HOME/Library/Developer/$name/release-build" NP_APP_PATH="$app" NP_UNIVERSAL=1 NP_VERSION="$version" SIGN_IDENTITY="$identity" \
+  NP_SCRATCH="$HOME/Library/Developer/$name/release-build" NP_APP_PATH="$app" NP_UNIVERSAL=1 NP_FRESH=1 NP_VERSION="$version" SIGN_IDENTITY="$identity" \
   "$src/build.sh"
 rm -rf "$src"
 

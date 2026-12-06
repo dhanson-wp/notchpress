@@ -9,6 +9,7 @@
 # Packaging a release is tools/release.sh, which calls this script with:
 #   NP_SCRATCH     where build products go
 #   NP_APP_PATH    where to write the app instead of ~/Applications
+#   NP_FRESH=1     delete the old binary first, so a failed build can't reuse it
 #   NP_UNIVERSAL=1 build for Apple silicon and Intel
 #   NP_VERSION     the version to stamp into the app
 #   SIGN_IDENTITY  a "Developer ID Application: ..." identity turns on the hardened runtime
@@ -34,11 +35,14 @@ archs=()
 [[ "${NP_UNIVERSAL:-}" == 1 ]] && archs=(--arch arm64 --arch x86_64)
 build=(swift build -c $config $archs --package-path "$here" --scratch-path "$scratch")
 
-$build --product "$name" 2>&1 | grep -E "error|warning: unre|Build complete" | grep -v "^\[" || true
 products=$($build --show-bin-path)
 bin="$products/$name"
+# A release starts without a binary, so a failed build can't pass off an old one.
+[[ "${NP_FRESH:-}" == 1 ]] && rm -f "$bin"
+$build --product "$name" 2>&1 | grep -E "error|warning: unre|Build complete" | grep -v "^\[" || true
 [[ -x "$bin" ]] || { echo "build failed"; exit 1; }
-stale=$(find "$here/Sources" -name '*.swift' -newer "$bin" | head -1)
+stale=""
+[[ "${NP_FRESH:-}" == 1 ]] || stale=$(find "$here/Sources" -name '*.swift' -newer "$bin" | head -1)
 if [[ -n "$stale" ]]; then
   echo "build failed: binary is older than $stale"
   $build --product "$name" 2>&1 | grep -E "error" | head -30
