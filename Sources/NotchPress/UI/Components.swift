@@ -154,13 +154,33 @@ struct ToggleRow: View {
     }
 }
 
+/// A scrolling area that is exactly as tall as its content until it reaches a limit, then scrolls.
+/// This is what keeps a long post from pushing the rest of the composer off screen.
+struct FittingScroll<Content: View>: View {
+    var maxHeight: CGFloat
+    @ViewBuilder var content: () -> Content
+    @State private var contentHeight: CGFloat = 0
+
+    var body: some View {
+        ScrollView(.vertical, showsIndicators: contentHeight > maxHeight) {
+            content()
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    if contentHeight == 0 { contentHeight = height } else { withAnimation(Motion.resize) { contentHeight = height } }
+                }
+        }
+        .frame(height: min(max(contentHeight, 1), max(maxHeight, 120)))
+        .scrollBounceBehavior(.basedOnSize)
+    }
+}
+
 /// Lays chips out in rows that wrap.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 6
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
-        return CGSize(width: proposal.width ?? rows.width, height: rows.height)
+        // Only as wide as the chips need, so two of these can sit side by side.
+        return CGSize(width: rows.width, height: rows.height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

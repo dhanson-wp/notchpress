@@ -17,6 +17,8 @@ enum Snapshot {
         var options = false
         var height: CGFloat
         var message: PeekMessage?
+        /// Fills the post with many paragraphs, to check that a long post still fits.
+        var long = false
     }
 
     private static var windows: [NSWindow] = []
@@ -29,6 +31,7 @@ enum Snapshot {
             Scene(name: "link", format: .link, height: 400),
             Scene(name: "quote", format: .quote, height: 330),
             Scene(name: "publish-options", format: .status, options: true, height: 600),
+            Scene(name: "long-post", format: .standard, options: true, height: 720, long: true),
             Scene(name: "published", format: .status, height: 96,
                   message: PeekMessage(symbol: "checkmark.circle.fill", text: "Published", tone: .success, detail: "fieldnotes.blog")),
         ]
@@ -40,6 +43,15 @@ enum Snapshot {
             store.notch = controller
             let model = controller.model
             model.geometry.notchSize = CGSize(width: 190, height: 34)
+            model.maxContentHeight = scene.height - 34 - 48
+            if scene.long {
+                store.draft.body = (1...14).map { "Paragraph \($0). A long post keeps going, and the notch has to keep its bottom row in reach while the writing scrolls." }.joined(separator: "\n\n")
+                if var site = store.sites.first {
+                    site.capabilities.metaFields = [MetaField(key: "_jetpack_hide_featured_image", kind: .boolean), MetaField(key: "activitypub_status", kind: .string),
+                                                    MetaField(key: "webmentions_disabled", kind: .boolean), MetaField(key: "subtitle", kind: .string), MetaField(key: "reading_time", kind: .integer)]
+                    store.sites = [site]
+                }
+            }
             if let message = scene.message { model.peekMessage = message; model.phase = .peek } else { model.phase = .expanded }
             let size = CGSize(width: 900, height: scene.height)
             let view = ZStack(alignment: .top) {

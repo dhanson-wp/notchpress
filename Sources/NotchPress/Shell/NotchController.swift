@@ -25,7 +25,7 @@ final class NotchController {
     var onOpened: ((NotchModel.OpenReason) -> Void)?
     var onClosed: (() -> Void)?
 
-    static let canvas = CGSize(width: 940, height: 700)
+    /// The window's width. Its height follows the screen.
 
     init() {
         let screen = NotchGeometry.preferredScreen() ?? NSScreen.screens[0]
@@ -298,7 +298,11 @@ final class NotchController {
         guard let screen = NotchGeometry.preferredScreen() else { return }
         let geometry = NotchGeometry(screen: screen)
         if geometry != model.geometry { model.geometry = geometry }
-        let canvas = tight ? CGSize(width: 640, height: 250) : Self.canvas
+        // Tall enough for long posts, but never taller than the screen can show.
+        let fullHeight = min(max(screen.frame.height - 70, 480), 1100)
+        let canvas = tight ? CGSize(width: 640, height: 250) : CGSize(width: 940, height: fullHeight)
+        let room = fullHeight - geometry.notchSize.height - 48
+        if abs(model.maxContentHeight - room) > 0.5 { model.maxContentHeight = room }
         panel.setFrame(CGRect(x: screen.frame.midX - canvas.width / 2, y: screen.frame.maxY - canvas.height,
                               width: canvas.width, height: canvas.height), display: true)
         var hot = geometry.notchRect

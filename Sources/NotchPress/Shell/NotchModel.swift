@@ -32,6 +32,8 @@ final class NotchModel {
     var engaged = false
     /// A short message shown in the peek state ("Screenshot ready", "Posted").
     var peekMessage: PeekMessage?
+    /// The most height the open notch may use below the menu bar strip, so it always fits the screen.
+    var maxContentHeight: CGFloat = 600
 
     init(geometry: NotchGeometry) { self.geometry = geometry }
 }

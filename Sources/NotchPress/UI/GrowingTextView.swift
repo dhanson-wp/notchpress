@@ -100,6 +100,11 @@ struct GrowingTextView: NSViewRepresentable {
             guard let tv = notification.object as? NSTextView else { return }
             // Height follows the text: animate so the notch grows smoothly rather than jumping a line.
             withAnimation(Motion.resize) { parent.text = tv.string }
+            (tv as? NotchTextView)?.keepCaretVisibleSoon()
+        }
+
+        func textViewDidChangeSelection(_ notification: Notification) {
+            (notification.object as? NotchTextView)?.keepCaretVisibleSoon()
         }
     }
 }
@@ -116,6 +121,26 @@ final class NotchTextView: NSTextView {
         if string.isEmpty, !placeholder.isEmpty {
             (placeholder as NSString).draw(at: NSPoint(x: 0, y: 0), withAttributes: placeholderAttributes)
         }
+    }
+
+    /// The editor grows with its text and the composer scrolls around it, so the composer's own
+    /// scroll view has to be told to follow the cursor.
+    func keepCaretVisibleSoon() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in self?.keepCaretVisible() }
+    }
+
+    private func keepCaretVisible() {
+        guard window?.firstResponder === self, let layoutManager, let textContainer,
+              let outer = enclosingScrollView?.enclosingScrollView, let document = outer.documentView else { return }
+        let glyphs = layoutManager.glyphRange(forCharacterRange: selectedRange(), actualCharacterRange: nil)
+        var caret = layoutManager.boundingRect(forGlyphRange: glyphs, in: textContainer)
+        if glyphs.location >= layoutManager.numberOfGlyphs, layoutManager.numberOfGlyphs > 0 {
+            caret = layoutManager.extraLineFragmentRect.isEmpty ? layoutManager.usedRect(for: textContainer) : layoutManager.extraLineFragmentRect
+            caret.origin.y = caret.maxY - 20; caret.size.height = 20
+        }
+        caret.size.width = max(caret.width, 2)
+        let target = document.convert(caret, from: self).insetBy(dx: 0, dy: -14)
+        document.scrollToVisible(target)
     }
 
     override func didChangeText() {

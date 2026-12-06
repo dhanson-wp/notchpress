@@ -61,25 +61,41 @@ struct ComposerView: View {
                 ApprovalBanner(store: store).padding(.horizontal, 16).padding(.bottom, 10).transition(.notchSwap)
             }
 
-            // While a send is running the post is locked, so nothing typed mid-send can be lost.
-            Group {
-                EditorView(store: store)
-                    .padding(.horizontal, 18)
+            // Everything between the format row and the bottom row scrolls as one, so a long post
+            // or a tall options list can never push the Publish button off screen.
+            ScrollViewReader { proxy in
+                FittingScroll(maxHeight: scrollRoom) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        // While a send is running the post is locked, so nothing typed mid-send can be lost.
+                        Group {
+                            EditorView(store: store)
+                                .padding(.horizontal, 18)
 
-                TermsBar(store: store)
-                    .padding(.horizontal, 18)
-                    .padding(.top, 12)
-            }
-            .disabled(store.publish.isWorking)
-            .opacity(store.publish.isWorking ? 0.55 : 1)
-            .animation(Motion.micro, value: store.publish.isWorking)
+                            TermsBar(store: store)
+                                .padding(.horizontal, 18)
+                                .padding(.top, 12)
+                        }
+                        .opacity(store.publish.isWorking ? 0.55 : 1)
 
-            if store.showOptions {
-                OptionsPanel(store: store)
-                    .padding(.horizontal, 18)
-                    .padding(.top, 12)
+                        if store.showOptions {
+                            OptionsPanel(store: store)
+                                .padding(.horizontal, 18)
+                                .padding(.top, 12)
+                                .transition(.notchSwap)
+                                .id("options")
+                        }
+                    }
+                    .padding(.bottom, 2)
                     .disabled(store.publish.isWorking)
-                    .transition(.notchSwap)
+                    .animation(Motion.micro, value: store.publish.isWorking)
+                }
+                .onChange(of: store.showOptions) { _, open in
+                    guard open else { return }
+                    // Bring the options into view once they've been laid out.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                        withAnimation(Motion.resize) { proxy.scrollTo("options", anchor: .top) }
+                    }
+                }
             }
 
             ComposerFooter(store: store)
@@ -88,6 +104,13 @@ struct ComposerView: View {
                 .padding(.bottom, 12)
         }
         .onChange(of: store.draft.editSignature) { _, _ in store.touch() }
+    }
+
+    /// What's left for the scrolling area once the fixed rows have taken their share.
+    private var scrollRoom: CGFloat {
+        let total = store.notch?.model.maxContentHeight ?? 600
+        let fixed: CGFloat = 6 + 38 + 54 + (store.shotOffer == nil ? 0 : 76) + (store.approvalDraftID == store.draft.id ? 66 : 0)
+        return total - fixed
     }
 }
 
@@ -126,7 +149,7 @@ struct EditorView: View {
                     placeholder: placeholder,
                     font: format == .quote ? (NSFont(name: "Georgia-Italic", size: 17) ?? .systemFont(ofSize: 17)) : .systemFont(ofSize: format == .standard ? 15 : 16),
                     minHeight: format == .standard ? 96 : (format == .status || format == .aside ? 66 : 44),
-                    maxHeight: 240,
+                    maxHeight: 100_000,
                     focusToken: store.focusToken,
                     onFocus: { store.notch?.engage() },
                     onCommandReturn: { store.send() },
