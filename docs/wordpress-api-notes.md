@@ -103,3 +103,18 @@ and core's `footnotes`.
 - `date_gmt` is sent as `yyyy-MM-ddTHH:mm:ss` with no zone suffix, which core reads as GMT.
 - On read, `date_gmt`/`modified_gmt` are preferred; `date`/`modified` are read in the site's zone when GMT is
   missing. WordPress.com v1.1 dates with an offset (`+00:00`) also parse.
+
+## VideoPress uploads
+
+A plain `POST wp/v2/media` on a Jetpack or WordPress.com site with VideoPress stores the file as an ordinary video (`video/mp4`, empty `jetpack_videopress_guid`). To land in VideoPress, NotchPress follows the same steps as Jetpack's own uploader:
+
+| Step | Request | Status |
+|---|---|---|
+| Get an upload token | Jetpack site: `POST wpcom/v2/videopress/upload-jwt`. WordPress.com sign-in: `POST wpcom/v2/sites/{id}/media/videopress-upload-jwt`. Reply: `upload_token`, `upload_url`, `upload_blog_id`. | Verified ([endpoint source](https://github.com/Automattic/jetpack/blob/trunk/projects/packages/videopress/src/class-wpcom-rest-api-v2-endpoint-videopress.php)); the WordPress.com route is unverified against a live site |
+| Announce the upload | `POST https://public-api.wordpress.com/rest/v1.1/video-uploads/{blog_id}/` with `Tus-Resumable: 1.0.0`, `Upload-Length`, `Upload-Metadata` (filename, filetype), and `x-videopress-upload-token`. Reply: `Location`, `x-videopress-upload-key-token`. | Verified ([uploader source](https://github.com/Automattic/jetpack/blob/trunk/projects/packages/videopress/src/client/lib/resumable-file-uploader/index.ts)) |
+| Send the pieces | `POST` to the `Location` with `X-HTTP-Method-Override: PATCH`, `Upload-Offset`, `Content-Type: application/offset+octet-stream`, and the key token, 10 MB at a time. | Verified (same source) |
+| Read the result | The last reply carries `x-videopress-upload-guid`, `x-videopress-upload-media-id`, and `x-videopress-upload-src-url`. | Verified (same source) |
+
+The site's own credential is sent only to the site, for the token. The upload service sees only the token.
+
+The `videopress/video` block markup NotchPress writes was checked in a block editor with Jetpack VideoPress active and is valid.

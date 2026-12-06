@@ -7,6 +7,7 @@ struct StubResponse: Sendable {
     var status: Int = 200
     var body: Data = Data("{}".utf8)
     var failure: URLError.Code?
+    var headers: [String: String] = [:]
 
     static func json(_ text: String, status: Int = 200) -> StubResponse { .init(status: status, body: Data(text.utf8)) }
     static func fail(_ code: URLError.Code) -> StubResponse { .init(failure: code) }
@@ -57,7 +58,7 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
             return
         }
         let response = HTTPURLResponse(url: request.url!, statusCode: reply.status, httpVersion: "HTTP/1.1",
-                                       headerFields: ["Content-Type": "application/json"])!
+                                       headerFields: ["Content-Type": "application/json"].merging(reply.headers) { $1 })!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: reply.body)
         client?.urlProtocolDidFinishLoading(self)

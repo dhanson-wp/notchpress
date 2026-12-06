@@ -65,12 +65,29 @@ extension AppStore {
                 d.media[index].state = .uploading(progress: 0)
                 commit(d)
                 let mediaID = item.id
-                let remote = try await client.uploadMedia(fileURL: file, filename: item.filename, mimeType: item.mimeType, alt: item.alt, caption: item.caption) { value in
+                let report: @Sendable (Double) -> Void = { value in
                     Task { @MainActor in
                         guard self.draft.id == id, let i = self.draft.media.firstIndex(where: { $0.id == mediaID }) else { return }
                         if case .uploading = self.draft.media[i].state { self.draft.media[i].state = .uploading(progress: value) }
                     }
                 }
+                var remote: RemoteMedia?
+                // Where the site has VideoPress, video goes there, not into the media library as a plain file.
+                if item.kind == .video, site.capabilities.hasVideoPress {
+                    do {
+                        remote = try await client.uploadVideoToVideoPress(fileURL: file, filename: item.filename, mimeType: item.mimeType, caption: item.caption, progress: report)
+                    } catch let error as WordPressError {
+                        // Can't reach the site, or signed out: stop. Anything else means VideoPress said no, so use a plain upload.
+                        switch error {
+                        case .unreachable, .signedOut, .unreadableFile: throw error
+                        default: say("VideoPress didn't take this video, so it was uploaded as a regular video.", isError: true)
+                        }
+                    }
+                }
+                if remote == nil {
+                    remote = try await client.uploadMedia(fileURL: file, filename: item.filename, mimeType: item.mimeType, alt: item.alt, caption: item.caption, progress: report)
+                }
+                guard let remote else { continue }
                 d.media[index].remoteID = remote.id
                 d.media[index].remoteURL = remote.sourceURL
                 d.media[index].remoteSiteID = site.id
