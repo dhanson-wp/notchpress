@@ -115,7 +115,25 @@ extension AppStore {
                 }
             }
 
-            // 3. Markup and the post.
+            // 3. Jetpack's "Auto-generate metadata" only runs in the block editor, so do its job here:
+            // fill a blank SEO title or description from Jetpack AI when the site has it turned on.
+            // Best effort: the post still goes out if Jetpack AI is out of requests or unreachable.
+            let wants = d.wantsGeneratedSEO(on: site.capabilities)
+            if wants.title || wants.description {
+                let auto = await client.jetpackSEOAutoSettings()
+                if auto.enabled {
+                    progress("Writing SEO details")
+                    let generated = await client.generateSEO(content: d.seoSourceText, postID: d.remoteID,
+                                                             wantTitle: wants.title, wantDescription: wants.description,
+                                                             language: auto.language)
+                    if let t = generated.title { d.seoTitle = t }
+                    if let s = generated.description { d.seoDescription = s }
+                    if generated.title != nil || generated.description != nil { commit(d) }
+                    progress(label(for: d.intent, done: false))
+                }
+            }
+
+            // 4. Markup and the post.
             let content = BlockSerializer.content(for: d, site: site)
             let featured = d.featuredMediaID.flatMap { fid in d.media.first { $0.id == fid }?.remoteID }
             var payload = PostPayloadBuilder.payload(for: d, site: site, content: content, termIDs: termIDs, featuredMediaID: featured)
