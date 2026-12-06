@@ -240,6 +240,11 @@ final class AppStore {
         withAnimation(Motion.resize) {
             // Moving between link and text formats shouldn't strand what was typed.
             if draft.format == .link, format != .link, let url = draft.linkURL, draft.body.isEmpty { draft.body = url.absoluteString; draft.linkURL = nil; draft.linkPreview = nil }
+            // Leaving a quote post keeps what was written after the quote, under the rest of the text.
+            if draft.format == .quote, format != .quote, !draft.afterQuote.isEmpty {
+                draft.body += (draft.body.isEmpty ? "" : "\n\n") + draft.afterQuote
+                draft.afterQuote = ""
+            }
             draft.format = format
         }
         touch()
@@ -282,7 +287,8 @@ final class AppStore {
 
     /// Keeps the format in step with what is attached, without overriding a deliberate choice of standard.
     private func settleFormatForMedia() {
-        guard draft.format != .standard else { return }
+        // Standard and quote posts can hold any media under their text without changing format.
+        guard draft.format != .standard, draft.format != .quote else { return }
         let images = draft.media.filter { $0.kind == .image }.count
         let hasVideo = draft.media.contains { $0.kind == .video }
         let hasAudio = draft.media.contains { $0.kind == .audio }

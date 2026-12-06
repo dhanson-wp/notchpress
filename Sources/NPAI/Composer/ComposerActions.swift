@@ -103,6 +103,11 @@ public struct ComposerActions: Sendable {
             let clipped = body.count > maxBodyCharacters ? String(body.prefix(maxBodyCharacters)) + "\n[…]" : body
             parts.append("Post text:\n\(clipped)")
         }
+        let after = draft.afterQuote.trimmingCharacters(in: .whitespacesAndNewlines)
+        if draft.format == .quote, !after.isEmpty {
+            let clipped = after.count > maxBodyCharacters ? String(after.prefix(maxBodyCharacters)) + "\n[…]" : after
+            parts.append("Text after the quote:\n\(clipped)")
+        }
         return parts.joined(separator: "\n")
     }
 

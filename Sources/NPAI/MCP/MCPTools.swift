@@ -47,12 +47,13 @@ enum MCPTools {
     static func draftFields() -> [String: JSONValue] {
         [
             "site": siteField,
-            "format": s("Post format. Use one the site supports (list_sites shows them). status and aside are short posts with no title; link shares link_url; quote is a quotation with quote_citation.",
+            "format": s("Post format. Use one the site supports (list_sites shows them). status and aside are short posts with no title; link shares link_url; quote is a quotation (in body) with quote_citation and optional after_quote text.",
                         enum: PostFormat.allCases.map(\.rawValue)),
             "title": s("Post title. Leave empty for status and aside posts."),
             "body": s("Post text in light Markdown: blank lines between paragraphs, **bold**, _italic_, `code`, [links](https://example.com), and lines starting with \"> \", \"- \" or \"# \". No HTML."),
             "link_url": s("For link posts, the URL being shared.", format: "uri"),
             "quote_citation": s("For quote posts, who said it, optionally with a source."),
+            "after_quote": s("For quote posts, your own text after the quote and citation, in the same light Markdown as body."),
             "tags": list("Tag names. Existing tags are reused; new ones are created when the post is sent. Use search_terms to find existing tags.", maxItems: 30),
             "categories": list("Category names. Prefer existing categories (search_terms with taxonomy \"category\").", maxItems: 20),
             "terms": obj(["type": "object",
@@ -376,6 +377,7 @@ struct MCPToolRunner: Sendable {
         if let v = str("body") { draft.body = v }
         if let v = str("excerpt") { draft.excerpt = v }
         if let v = str("quote_citation") { draft.quoteCitation = v }
+        if let v = str("after_quote") { draft.afterQuote = v }
         if let v = str("seo_title") { draft.seoTitle = v }
         if let v = str("seo_description") { draft.seoDescription = v }
         if let v = str("link_url") {
@@ -515,6 +517,7 @@ enum MCPJSON {
             "body": .string(d.body),
             "link_url": .from(d.linkURL),
             "quote_citation": d.quoteCitation.isEmpty ? nil : .string(d.quoteCitation),
+            "after_quote": d.afterQuote.isEmpty ? nil : .string(d.afterQuote),
             "excerpt": d.excerpt.isEmpty ? nil : .string(d.excerpt),
             "terms": .object(terms),
             "existing_term_ids": d.termIDs.isEmpty ? nil : .object(d.termIDs.mapValues { .array($0.map { .number(Double($0)) }) }),
