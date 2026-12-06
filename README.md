@@ -72,7 +72,7 @@ If you'd rather use Terminal, this does the same thing:
 xattr -dr com.apple.quarantine /Applications/NotchPress.app
 ```
 
-Every release lists SHA-256 checksums so you can check your download. You can also [build it from source](#building-from-source); it takes one command.
+Every release comes with SHA-256 checksums so you can check your download, and the [changelog](CHANGELOG.md) says what's new. You can also [build it from source](#building-from-source); it takes one command.
 
 The download connects to your site by its address, which works with any WordPress site, WordPress.com included. Signing in with a WordPress.com account is only in builds you make yourself for now; [here's why](#wordpresscom-sign-in).
 

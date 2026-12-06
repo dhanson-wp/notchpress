@@ -66,4 +66,4 @@ That builds a universal app from the last commit (not your working copy), stamps
 
 Without a signing identity the app is ad hoc signed. To sign and notarize, set `SIGN_IDENTITY` to a Developer ID Application identity and `NOTARY_PROFILE` to a `notarytool` keychain profile; the header of [tools/release.sh](tools/release.sh) has the one-time setup. Credentials stay in your keychain, never in the repo.
 
-Then tag the commit, bump `CFBundleShortVersionString` in `Info.plist.in` for the next version, and attach the three files to a GitHub release.
+Before you run it, move the notes under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) to a dated version heading and make sure `CFBundleShortVersionString` in `Info.plist.in` matches. The changelog follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and that version's section becomes the GitHub release notes. Then tag the commit as `v0.2.0` and attach the three files to the release.
