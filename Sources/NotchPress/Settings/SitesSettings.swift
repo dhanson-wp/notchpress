@@ -76,7 +76,8 @@ struct SitesSettings: View {
             }
             .frame(height: 280)
             HStack {
-                Button("Cancel") { store.wpcomCandidates = []; picked = [] }
+                // Signing in is already enough for the Reader, so leaving here loses nothing.
+                Button(picked.isEmpty ? "Not now, just use it for Reader" : "Cancel") { store.wpcomCandidates = []; picked = [] }
                 Spacer()
                 status
                 Button("Add \(picked.count) site\(picked.count == 1 ? "" : "s")") {
