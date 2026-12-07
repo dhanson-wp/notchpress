@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
+Dropping things onto the notch works now, and you can save a draft to your site without giving up the Publish button.
+
+### Added
+
+- A Save draft button beside Publish and Schedule, also on Command-S. It saves the post to your site as a draft and leaves the send button alone, so you can come back to it in Drafts and publish or schedule it later. It's hidden for posts that are already published, scheduled, or private, since saving those as drafts would take them down.
+- Quote posts have a second text box under the citation for anything you want to say after the quote, with media if you like. These posts reopen in NotchPress for editing instead of sending you to the block editor.
+- Pick the format by where you drop. Drag something toward the notch and the drop zone shows a tile for each format your site supports, plus "This post" when you have a post in progress and "Library" while the media library is open.
+
+### Changed
+
+- A format you pick by hand stays picked. Adding text, links, or media no longer switches it, except that an image post becomes a gallery when you add a second image.
+- A draft you reopen from your site opens with Publish selected. The send button says Update or Reschedule only for posts that are already live.
+
+### Fixed
+
+- Dropping files, links, or text onto the notch now lands. In 0.1.0 the composer opened under the drag and the drop was lost.
+- You can drag from Finder or another app into a post that's already open. The post stays open during the drag, and the drop goes where you aim it instead of into the text field.
+- Clicks and drags near the notch reach the windows underneath. Only the visible notch catches the pointer now.
+
 ## [0.1.0] - 2026-12-06
 
 The first version you can download: a WordPress composer that drops down from your MacBook notch, so a link, a status, or a photo takes seconds to post. It isn't notarized by Apple yet, so macOS asks you to approve it once on first launch; the [install steps](https://github.com/dhanson-wp/notchpress/blob/v0.1.0/README.md#installation) walk you through it.
@@ -30,5 +51,6 @@ The first version you can download: a WordPress composer that drops down from yo
 - A built-in MCP server, so Claude, ChatGPT, Cursor, and other MCP apps can draft posts for you to review.
 - `notchpress://` links for Raycast, Alfred, Shortcuts, and screenshot tools.
 
-[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/dhanson-wp/notchpress/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/dhanson-wp/notchpress/releases/tag/v0.1.0

@@ -52,13 +52,13 @@ It works with any WordPress site, and it only shows what your site supports.
 - macOS **14 Sonoma** or later (it also runs on Macs without a notch, hanging from the top of the screen)
 - A WordPress site, version 5.6 or later
 
-1. Download `NotchPress-0.1.0.dmg` from the [latest release](https://github.com/dhanson-wp/notchpress/releases/latest).
+1. Download the `.dmg` from the [latest release](https://github.com/dhanson-wp/notchpress/releases/latest).
 2. Open it and drag NotchPress into your Applications folder.
 3. Open NotchPress from Applications.
 
 ### The first launch
 
-This first release isn't notarized by Apple yet, so macOS stops it the first time and says it can't check the app. You only have to get past that once:
+NotchPress isn't notarized by Apple yet, so macOS stops it the first time and says it can't check the app. You only have to get past that once:
 
 1. Try to open NotchPress, then click **Done** on the warning.
 2. Open **System Settings**, go to **Privacy & Security**, and scroll down to **Security**.
@@ -88,6 +88,7 @@ The download connects to your site by its address, which works with any WordPres
 | Open or close the notch | Control-Option-N |
 | Grab the current browser tab | Control-Option-L |
 | Send the post | Command-Return |
+| Save a draft to your site | Command-S |
 | Close | Escape |
 
 You can change the first two in Settings.
