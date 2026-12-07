@@ -4,12 +4,12 @@ What NotchPress does today, and what's coming. Have an idea? [Open an issue](htt
 
 ## Up next
 
-- [ ] Signed, notarized releases with auto-update
+- [ ] Notarized releases with auto-update
 - [ ] Homebrew cask
 - [ ] Share menu extension
 - [ ] Shortcuts actions
 - [ ] Custom post types
-- [ ] Fediverse following (research spike): drop a blog URL on the notch, find its fediverse handle (blog or author), follow it from your site with ActivityPub, and add it to your WordPress.com Reader so it can show up in a Blogroll. First question: does the ActivityPub plugin have a REST endpoint for following?
+- [ ] Fediverse following: drop a blog URL on the notch, find its fediverse handle (blog or author), follow it from your site with ActivityPub, and add it to your WordPress.com Reader so it can show up in a Blogroll. The research spike is done; see [docs/fediverse-following-spike.md](docs/fediverse-following-spike.md).
 
 ## Done
 
@@ -26,3 +26,4 @@ What NotchPress does today, and what's coming. Have an idea? [Open an issue](htt
 - [x] Reopen and edit recent posts
 - [x] Bring your own AI, plus a built-in MCP server
 - [x] `notchpress://` links for Raycast, Alfred, and screenshot tools
+- [x] A download: universal `.dmg` on GitHub releases
