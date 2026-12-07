@@ -221,7 +221,27 @@ final class NotchController {
         return rect.contains(NSEvent.mouseLocation)
     }
 
+    /// The open notch draws in a large window, most of it transparent. Only the visible shape takes
+    /// the pointer; everywhere else clicks and drags go straight through to whatever is underneath,
+    /// so a Finder window next to the notch can still be clicked and dragged from.
+    private func updateClickThrough() {
+        guard panel.isVisible else { return }
+        let passThrough: Bool
+        switch model.phase {
+        case .collapsed: passThrough = true
+        case .peek:
+            // Only the drop zone changes here; hover and notice peeks keep what they were shown with.
+            guard model.dragInFlight else { return }
+            passThrough = !pointerIsOverShape(padding: 4)
+        case .expanded: passThrough = !pointerIsOverShape(padding: 4)
+        }
+        // A menu, sheet, or picker owned by the notch keeps the whole window live while it's up.
+        let ignore = passThrough && !holdOpen
+        if panel.ignoresMouseEvents != ignore { panel.ignoresMouseEvents = ignore }
+    }
+
     private func pointerMoved() {
+        updateClickThrough()
         guard isOpen, !model.engaged, !holdOpen, !model.dragInFlight, model.reason == .hover else {
             hoverCloseWork?.cancel(); hoverCloseWork = nil
             return
@@ -277,6 +297,7 @@ final class NotchController {
     /// The drop zone is only offered when a drag comes close to the notch, and it's withdrawn as soon
     /// as the drag moves on. Everywhere else, a drag must behave as if NotchPress weren't running.
     private func dragMoved() {
+        updateClickThrough()
         let pointer = NSEvent.mouseLocation
         let notch = model.geometry.notchRect
         let near = CGRect(x: notch.midX - 300, y: notch.maxY - 170, width: 600, height: 172)

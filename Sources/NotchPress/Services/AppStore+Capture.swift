@@ -62,7 +62,8 @@ extension AppStore {
     /// What the drop zone offers while something is dragged toward the notch.
     var dropChoices: DropChoices {
         DropChoices(formats: Array(formats.prefix(7)),
-                    current: draft.isEmpty ? nil : draft.format,
+                    // A post you started counts, even before anything is in it, once you picked its format.
+                    current: draft.formatIsOpen ? nil : draft.format,
                     library: route == .library)
     }
 
