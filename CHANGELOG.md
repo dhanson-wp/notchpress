@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Follow a blog from the notch. Drop a blog's link on the new "Follow this blog" target, press the Follow button, or open a `notchpress://follow?url=...` link, and NotchPress finds the blog's fediverse account and its feed. One press follows it in your WordPress.com Reader, with new-post emails off unless you ask for them, and opens your own site's Follow screen with the account filled in so you can confirm the fediverse follow there.
+- When a blog has more than one fediverse account (the blog itself and its authors), you pick which one to follow.
+- The Follow button lights up when your clipboard or the browser tab in front holds a link.
+
 ## [0.2.0] - 2026-12-07
 
 Dropping things onto the notch works now, and you can save a draft to your site without giving up the Publish button.

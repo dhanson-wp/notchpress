@@ -118,3 +118,43 @@ A plain `POST wp/v2/media` on a Jetpack or WordPress.com site with VideoPress st
 The site's own credential is sent only to the site, for the token. The upload service sees only the token.
 
 The `videopress/video` block markup NotchPress writes was checked in a block editor with Jetpack VideoPress active and is valid.
+
+## Following
+
+What the Follow card relies on. The research behind it is in [fediverse-following-spike.md](fediverse-following-spike.md).
+
+### WordPress.com Reader
+
+These belong to the WordPress.com account, not to a site, so there's no site in the path. They work whenever a WordPress.com account is connected, even when the active site is self-hosted.
+
+| Call | Details | Status |
+|---|---|---|
+| Follow | `POST https://public-api.wordpress.com/rest/v1.1/read/following/mine/new` with `url` (the feed URL when NotchPress found one, else the site URL) and `source=notchpress`, bearer token. | Verified: [read-follows/mutators.ts](https://github.com/Automattic/wp-calypso/blob/trunk/packages/api-core/src/read-follows/mutators.ts). The mutator sends only `url`, `source`, `sub_id`, `email_id`, and `blog_id`. |
+| Follow, the reply | `subscribed: true` on success, plus a `subscription` object. Following something you already follow is also a success. | Verified (same source) |
+| Follow, the blog ID | Read from `subscription.blog_ID`, with `blog_id` and `blogId` accepted too, as a number or a numeric string. | **Guess** until a live call. With no blog ID, NotchPress reports "emails unchanged" instead of failing. |
+| Follow, the token | That NotchPress's `scope=global` token can call it. | **Guess**: not called live yet. |
+| Turn off new-post emails | `POST https://public-api.wordpress.com/rest/v1.2/read/site/{blog_id}/post_email_subscriptions/delete` with an empty body. Success is `subscribed: false`. | Verified (same source). No body parameter on the follow call does this; following turns emails on at the account's default unless that default is none. |
+
+### Finding a blog's fediverse account
+
+All anonymous reads of the blog being followed. At most eight requests per lookup.
+
+| Call | Details | Status |
+|---|---|---|
+| WebFinger for a handle | `GET https://{host}/.well-known/webfinger?resource=acct:{user}@{host}`. The actor is the `rel=self` link with type `application/activity+json`. | Verified ([RFC 7033](https://www.rfc-editor.org/rfc/rfc7033); live read of derekhanson.blog) |
+| WebFinger for a blog actor | `resource=https://{host}/`, then `resource=acct:{host}@{host}`. | Verified: live reads. `https://derekhanson.blog/` resolves to `derek@derekhanson.blog`, actor `https://derekhanson.blog/?author=0`. crixu.blog, which has no blog actor, answers 404 to both. |
+| A page as ActivityPub | `GET` the URL with `Accept: application/activity+json`. An actor has type `Person`, `Service`, `Organization`, `Group`, or `Application`. Anything else names its authors in `attributedTo`, which can be a string, an object with an `id`, or an array. | Verified: live read of crixu.blog. The array form comes from the ActivityStreams vocabulary and is tested with a made-up fixture. |
+| The link tag | `<link rel="alternate" type="application/activity+json">` on posts and author archives. | Verified: live read of crixu.blog |
+| The handle | The actor's `webfinger` field when it has one (the ActivityPub plugin sets it), else `preferredUsername@host`. | Verified: live read of crixu.blog (`crixu4491@crixu.blog`) |
+| `<meta name="fediverse:creator">` | Read as a handle hint when nothing else turned up. | Verified: derekhanson.blog's home page sets it to `derek@derekhanson.blog`. |
+| The feed | `<link rel="alternate">` with type `application/rss+xml` or `application/atom+xml`, else `/feed/`. | Verified for WordPress; `/feed/` is a **guess** elsewhere. |
+
+### Following on the fediverse (hand-off)
+
+| Call | Details | Status |
+|---|---|---|
+| The Follow template | WebFinger for your own site (`resource=https://{host}/`, then `acct:{host}@{host}`); the link with rel `https://w3id.org/fep/3b86/Follow` carries a `template`. On the ActivityPub plugin it's `{site}/wp-json/activitypub/1.0/interactions?uri={object}&intent=follow`. | Verified: live read of derekhanson.blog, and [class-interaction-controller.php](https://github.com/Automattic/wordpress-activitypub/blob/trunk/includes/rest/class-interaction-controller.php) |
+| Opening it | NotchPress fills the template's variable with the percent-encoded actor URL and opens it in the browser. The route is public and rate limited; the wp-admin Following screen it redirects to needs your browser session. | Verified in source, and the filled-in link was built from the live template. Opening it in a browser from NotchPress hasn't been tried yet. |
+| Actor, never a post | `intent=follow` is ignored when `uri` is a post. | Verified in source |
+| The Following setting | The hand-off needs `activitypub_following_ui` on (**Settings > ActivityPub > Advanced**). Off, the link ends on a 400 page: "This Interaction type is not supported yet!" It's forced on for WordPress.com and Jetpack-connected sites. | Verified in source. It can't be read over REST, so on a self-hosted site without Jetpack NotchPress shows a hint instead of checking. |
+| No template | A site whose WebFinger has no Follow template doesn't get the fediverse row. | Design choice |

@@ -10,6 +10,8 @@ What NotchPress does today, and what's coming. Have an idea? [Open an issue](htt
 - [ ] Shortcuts actions
 - [ ] Custom post types
 - [ ] Fediverse following: drop a blog URL on the notch, find its fediverse handle (blog or author), follow it from your site with ActivityPub, and add it to your WordPress.com Reader so it can show up in a Blogroll. The research spike is done; see [docs/fediverse-following-spike.md](docs/fediverse-following-spike.md).
+- [ ] Add followed blogs to the Blogroll block
+- [ ] One-step fediverse follow with Client-to-Server sign-in
 
 ## Done
 

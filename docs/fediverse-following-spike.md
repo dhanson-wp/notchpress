@@ -4,6 +4,8 @@ Can NotchPress turn "follow this blog" into one step? You drop a blog URL on the
 
 Checked on December 7, 2026 against `trunk` of Automattic/wordpress-activitypub (9.5.0, commit `0e26088`), Automattic/jetpack, and Automattic/wp-calypso, plus live reads of derekhanson.blog and crixu.blog. Every request against the live sites was an anonymous read, apart from one anonymous `POST` that was rejected before it did anything (used to see if a route exists).
 
+A few findings here were corrected while building the feature. They're fixed in place below and listed under [Corrections](#corrections).
+
 ## The short version
 
 - **Reader follow:** easy. One call, works with the token NotchPress already has, and takes any feed URL.
@@ -20,9 +22,9 @@ Feasibility call: **ship it in two halves.** Reader follow plus actor discovery 
 | Route | Auth | Follows as | Notes |
 |---|---|---|---|
 | `POST activitypub/1.0/admin/actors/{id}/follow` | Any logged-in WordPress user (cookie, Application Password). Explicitly refuses the plugin's own OAuth tokens (`OAuth_Server::deny_if_oauth()`). | The **current user's** actor, never the blog actor | `{id}` is the post ID of an already-cached remote actor (`ap_actor` post type), not a handle or URL. Needs the "Following" UI option (`activitypub_following_ui`) on. Hidden from the REST index (`show_in_index => false`). |
-| `POST activitypub/1.0/actors/{user_id}/outbox` with a `Follow` activity | The plugin's **own** OAuth 2 server only (`check_oauth_permission()` requires one of its tokens with `write` scope) | Whoever `{user_id}` is. `0` is the blog actor, allowed when the token's user has `manage_options` (`user_can_act_as_blog()`) | This is ActivityPub Client-to-Server (C2S). The object can be an actor URL or handle; the plugin resolves and caches it (`Handler\Outbox\Follow` calls `follow()`). Only exists when **Settings > ActivityPub > Advanced > Client-to-Server** is on (option `activitypub_api`). |
+| `POST activitypub/1.0/actors/{user_id}/outbox` with a `Follow` activity | The plugin's **own** OAuth 2 server only (`check_oauth_permission()` requires one of its tokens with `write` scope) | Whoever `{user_id}` is. `0` is the blog actor, allowed when the token's user has `manage_options` (`user_can_act_as_blog()`) | This is ActivityPub Client-to-Server (C2S). The object can be an actor URL or handle; the plugin resolves and caches it (`Handler\Outbox\Follow` calls `follow()`). The route is always registered. When **Settings > ActivityPub > Advanced > Client-to-Server** is off (option `activitypub_api`), the `oauth/*` routes and the token check are missing, so a `POST` returns 401. To tell whether Client-to-Server is on, look for the `oauth` or client-config routes, not the outbox. |
 | wp-admin Following screens | Browser session plus a nonce | Blog actor on **Settings > ActivityPub > Following**, user actor on **Users > Following** | Form field `activitypub-profile` takes a handle or URL. Not callable from an app. |
-| `GET activitypub/1.0/interactions?uri={object}&intent=follow` | Browser session | Same as above | Redirects to the right Following screen with `resource=` filled in. This is your FEP-3b86 template. |
+| `GET activitypub/1.0/interactions?uri={object}&intent=follow` | None. The route is public and rate limited; the wp-admin screen it redirects to is what needs the browser session. | Same as above | Redirects to the right Following screen with `resource=` filled in. This is your FEP-3b86 template: read it from the site's WebFinger (the link with rel `https://w3id.org/fep/3b86/Follow`) instead of building it. `uri` has to be an actor; `intent=follow` is ignored when it's a post. Needs the Following setting (`activitypub_following_ui`) on, or the link ends on a 400 page that says "This Interaction type is not supported yet!" That setting is forced on for WordPress.com and Jetpack-connected sites, and it can't be read over REST. |
 | `wp activitypub follow <url-or-handle>` | WP-CLI | `--user`'s actor | Handy for testing, not for the app. |
 
 Sources:
@@ -40,7 +42,7 @@ Sources:
 - It's on Atomic (`x-ac: … _atomic_dca`), with the plugin active.
 - `acct:derek@derekhanson.blog` resolves to `?author=0`, the **blog actor**. The only user, `dhansondesigns`, has no actor (WebFinger 404), so the site runs blog-only.
 - The admin follow route exists (an anonymous `POST` got `rest_invalid_param`, not `rest_no_route`). But it follows as the logged-in user, and `user_can_activitypub()` is false for you, so it would return 403 even with good auth.
-- No `oauth/*` routes are registered, so C2S is off (or the installed version predates it; `actors/autocomplete`, added recently, is also missing).
+- No `oauth/*` routes are registered, so C2S is off. The plugin itself is current (the site lists `outbox/stream`, `proxy/stream`, and `seek`); the setting just isn't turned on.
 
 ### Auth, plainly
 
@@ -66,7 +68,7 @@ Tested on crixu.blog, which has no blog actor:
 So the chain I'd build, stopping at the first hit:
 
 1. **It's already a handle** (`@user@host` or `user@host`): WebFinger it.
-2. **Fetch the URL as ActivityPub** (`Accept: application/activity+json`). If it's an actor type (`Person`, `Service`, `Organization`, `Group`, `Application`), done. If it's an object, follow `attributedTo` (it can be an array; take the first `Person`).
+2. **Fetch the URL as ActivityPub** (`Accept: application/activity+json`). If it's an actor type (`Person`, `Service`, `Organization`, `Group`, `Application`), done. If it's an object, follow `attributedTo`. It can be a string, an object with an `id`, or an array; return every author it names.
 3. **Read the HTML** for `<link rel="alternate" type="application/activity+json">` and repeat step 2 on its `href`.
 4. **Bare homepage that gave nothing:** try WebFinger for `acct:{host}@{host}` and `resource=https://{host}/` (that's how the plugin names blog actors). Then grab the newest item from the feed (the `<link rel="alternate" type="application/rss+xml">`, or `/feed/`) and run step 2 on it. On WordPress, `wp/v2/users` lists author archive URLs, which also work.
 5. **Several authors:** collect the distinct `attributedTo` values from the last few feed items and let you pick. crixu.blog has two users, so this isn't hypothetical.
@@ -81,7 +83,7 @@ Keep the feed URL you found along the way. The Reader wants it.
 
 - **Non-WordPress.com feeds:** yes. The Reader is a feed reader, and Calypso's follow takes a `feedUrl`. Send the feed URL rather than the homepage when you have it, so the Reader doesn't have to guess.
 - **Auth:** NotchPress's `scope=global` token should cover it, since it's a user endpoint (`/read/…`, `/me/…`) with no site in the path. Not tested yet.
-- **Side effect:** following turns on new-post emails at your default frequency. Worth a toggle, or at least a line in the UI.
+- **Side effect:** following turns on new-post emails at your account's default, unless that default is none. No body parameter stops it (the mutator only sends `url`, `source`, `sub_id`, `email_id`, and `blog_id`). Turning emails off is a second call: `POST /rest/v1.2/read/site/{blog_id}/post_email_subscriptions/delete` with an empty body, which answers `subscribed: false`. The blog ID comes from the follow reply's `subscription` object. Same source file.
 
 ## 4. Where the Blogroll block gets its list
 
@@ -116,7 +118,7 @@ So "it shows up in the Blogroll" needs one more step after the Reader follow. Tw
 
 Ways past the block, cheapest first:
 
-1. **Hand off.** Open `https://derekhanson.blog/wp-json/activitypub/1.0/interactions?uri={actor}&intent=follow` in the browser. It lands on your Following screen with the actor filled in; you click Follow. Works today with nothing new upstream.
+1. **Hand off.** Read the Follow template from your site's WebFinger (on derekhanson.blog it's `https://derekhanson.blog/wp-json/activitypub/1.0/interactions?uri={object}&intent=follow`), fill in the actor's URL, and open it in the browser. It lands on your Following screen with the actor filled in; you click Follow. Works today with nothing new upstream, as long as the Following setting is on. This is what NotchPress ships.
 2. **C2S.** Turn on Client-to-Server, add a second sign-in in NotchPress for the plugin's OAuth, and post `{"type":"Follow","object":"<actor>"}` to `actors/0/outbox`. Real one-step, standard protocol, and it'd work with other C2S servers too. Needs the WordPress.com questions below answered.
 3. **Upstream.** Propose an `actor` (or `user_id`) parameter on `admin/actors/{id}/follow` that allows `0` when `user_can_act_as_blog()`, plus a way to cache a remote actor by URL over REST. Small, mirrors what the wp-admin screen already does, and would make Application Passwords and WordPress.com OAuth both work. Matthias Pfefferle and the ActivityPub team would know if there's a reason it's user-only.
 
@@ -154,3 +156,16 @@ Drop a URL (or paste one, or grab the current tab) and the notch opens a **Follo
 - While the ActivityPub follow is a hand-off, its row reads "Opens your site to confirm." After Follow, the Reader and Blogroll steps run in place, and the browser opens to your Following screen.
 - Each row gets its own check or error after Follow, so a partial success is obvious. A follow sent to a locked account shows "Requested" rather than "Following," since the plugin tracks pending follows.
 - Drag targets: dropping a URL on the notch's edge could offer "Post about this" or "Follow this blog," which keeps the current drop-to-compose behavior intact.
+
+## Corrections
+
+Found while building the Follow card, and fixed in the sections above:
+
+1. The outbox route is always registered. What's missing when Client-to-Server is off is the `oauth/*` routes and the token check, so a `POST` returns 401. Detect Client-to-Server by the `oauth` or client-config routes.
+2. derekhanson.blog runs a current plugin version (it lists `outbox/stream`, `proxy/stream`, and `seek`). Client-to-Server is simply off.
+3. Read the hand-off URL from the site's WebFinger FEP-3b86 Follow template instead of building it.
+4. The hand-off needs the Following setting (`activitypub_following_ui`) on. Without it the link ends on a 400 "This Interaction type is not supported yet!" page. It's forced on for WordPress.com and Jetpack-connected sites, and it isn't readable over REST.
+5. The interactions route is public and rate limited. The wp-admin screen after the redirect is what needs the session.
+6. `intent=follow` is ignored when `uri` is a post, so always pass an actor.
+7. Reader: no body parameter turns emails off. It's a second call, `post_email_subscriptions/delete`.
+8. `attributedTo` arrays: return every author, not the first `Person`.
