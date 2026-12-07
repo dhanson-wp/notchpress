@@ -23,8 +23,14 @@ struct ComposerFooter: View {
             Spacer(minLength: 8)
 
             trailingStatus
+            if store.draft.canSaveAsSiteDraft {
+                SaveDraftButton(store: store)
+                    .padding(.trailing, 4)
+                    .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .trailing)))
+            }
             SendButton(store: store)
         }
+        .animation(Motion.resize, value: store.draft.canSaveAsSiteDraft)
     }
 
     private var aiMenu: some View {
@@ -81,13 +87,30 @@ struct ComposerFooter: View {
     }
 }
 
+/// Saves the post to the site as a draft without changing what the send button does,
+/// so a post can be started now and published or scheduled later.
+struct SaveDraftButton: View {
+    @Bindable var store: AppStore
+
+    private var title: String { store.draft.remoteID == nil ? "Save draft" : "Update draft" }
+
+    var body: some View {
+        PillButton(title: title) { store.saveDraftToSite() }
+            .disabled(store.site == nil || store.publish.isWorking)
+            .keyboardShortcut("s", modifiers: .command)
+            .help("Save to your site as a draft (Command-S). Open it again from Drafts to keep going.")
+            .accessibilityLabel(title)
+    }
+}
+
 /// The send button. Its label follows what will happen; the chevron changes that.
 struct SendButton: View {
     @Bindable var store: AppStore
     @State private var hovering = false
 
     private var title: String {
-        if store.draft.remoteID != nil, store.draft.sync != .local {
+        // Only a post that's already live gets "Update". A draft on the site still says Publish or Schedule.
+        if store.draft.remoteID != nil, store.draft.sync != .local, store.draft.isLiveOnSite || store.draft.intent == .draft {
             switch store.draft.intent {
             case .draft: return "Update draft"
             case .publish: return "Update"
