@@ -50,6 +50,9 @@ final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
 /// A small invisible window resting on the notch. It notices the pointer arriving and drags
 /// passing over, without needing any system permission.
 final class NotchSensorPanel: NSPanel {
+    /// The notch this sensor wakes, which may be larger than the sensor itself.
+    var notchRect: CGRect = .zero
+
     init(view: NotchSensorView) {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 2)
@@ -63,6 +66,33 @@ final class NotchSensorPanel: NSPanel {
         contentView = view
     }
     override var canBecomeKey: Bool { false }
+}
+
+/// The resting notch drawn on a display without one. It only shows; the sensor above it takes the pointer.
+final class NotchPillPanel: NSPanel {
+    /// Matches the closed shape in `NotchRootView`, so the open notch grows out of it seamlessly.
+    private static let topRadius: CGFloat = 6
+
+    init() {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 1)
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        backgroundColor = .clear
+        isOpaque = false
+        hasShadow = false
+        isMovable = false
+        hidesOnDeactivate = false
+        isReleasedWhenClosed = false
+        ignoresMouseEvents = true
+        animationBehavior = .none
+        contentView = NSHostingView(rootView: NotchShape(topRadius: Self.topRadius, bottomRadius: 10).fill(.black))
+    }
+    override var canBecomeKey: Bool { false }
+
+    func place(over notch: CGRect) {
+        setFrame(notch.insetBy(dx: -Self.topRadius, dy: 0), display: true)
+        orderFrontRegardless()
+    }
 }
 
 final class NotchSensorView: NSView {
