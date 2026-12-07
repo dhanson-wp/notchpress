@@ -30,6 +30,8 @@ public enum BlockReader {
         public var linkURL: URL?
         public var linkAsEmbed: Bool
         public var quoteCitation: String
+        /// For quote posts: Markdown for the blocks after the quote.
+        public var afterQuote: String
         /// In the order the serializer needs to reproduce the post.
         public var media: [ReadMedia]
         /// True when serializing these fields gives back exactly the markup that was read.
@@ -37,9 +39,9 @@ public enum BlockReader {
         public var isLossless: Bool
 
         public init(body: String = "", linkURL: URL? = nil, linkAsEmbed: Bool = false, quoteCitation: String = "",
-                    media: [ReadMedia] = [], isLossless: Bool = true) {
+                    afterQuote: String = "", media: [ReadMedia] = [], isLossless: Bool = true) {
             self.body = body; self.linkURL = linkURL; self.linkAsEmbed = linkAsEmbed
-            self.quoteCitation = quoteCitation; self.media = media; self.isLossless = isLossless
+            self.quoteCitation = quoteCitation; self.afterQuote = afterQuote; self.media = media; self.isLossless = isLossless
         }
 
         /// Copies the fields into a draft, replacing its body, link, citation, and media.
@@ -48,6 +50,7 @@ public enum BlockReader {
             draft.linkURL = linkURL
             draft.linkAsEmbed = linkAsEmbed
             draft.quoteCitation = quoteCitation
+            draft.afterQuote = afterQuote
             draft.media = media.map { $0.attachment(siteID: siteID) }
         }
     }
@@ -113,21 +116,19 @@ public enum BlockReader {
         }
 
         var paragraphs: [String] = []
-        if format != .quote || !blocks.isEmpty {
-            for b in blocks {
-                if let m = mediaBlock(b) {
-                    if let url = m.url {
-                        paragraphs.append("![\(escapeAlt(m.alt))](\(url.absoluteString))")
-                        if m.remoteID != nil || !m.caption.isEmpty || m.kind != .image { referenced.append(m) }
-                    }
-                    continue
+        for b in blocks {
+            if let m = mediaBlock(b) {
+                if let url = m.url {
+                    paragraphs.append("![\(escapeAlt(m.alt))](\(url.absoluteString))")
+                    if m.remoteID != nil || !m.caption.isEmpty || m.kind != .image { referenced.append(m) }
                 }
-                paragraphs.append(markdown(for: b))
+                continue
             }
+            paragraphs.append(markdown(for: b))
         }
         if format == .quote {
-            // Anything after the quote block is lost on the way back; the lossless check catches it.
-            if !paragraphs.isEmpty { result.body += (result.body.isEmpty ? "" : "\n\n") + paragraphs.joined(separator: "\n\n") }
+            // Everything after the quote block is free content under it.
+            result.afterQuote = paragraphs.joined(separator: "\n\n")
         } else {
             result.body = paragraphs.joined(separator: "\n\n")
         }

@@ -71,6 +71,15 @@ import Testing
         #expect(BlockSerializer.content(for: d, site: site) == expected)
     }
 
+    @Test func quoteWithContentAfter() {
+        var d = F.draft(.quote, body: "To be.")
+        d.quoteCitation = "Shakespeare"
+        d.afterQuote = "My **take** on it."
+        let expected = "<!-- wp:quote -->\n<blockquote class=\"wp-block-quote\">" + F.p("To be.")
+            + "<cite>Shakespeare</cite></blockquote>\n<!-- /wp:quote -->\n\n" + F.p("My <strong>take</strong> on it.")
+        #expect(BlockSerializer.content(for: d, site: site) == expected)
+    }
+
     @Test func imagePostEscapesAltAndCaption() {
         let d = F.draft(.image, body: "Nice.", media: [F.image(42, alt: "A \"quoted\" <alt> & more", caption: "Sunset -- at the lake & 🌅")])
         let expected = F.img(42, alt: "A &quot;quoted&quot; &lt;alt&gt; &amp; more", caption: "Sunset -- at the lake &amp; 🌅") + "\n\n" + F.p("Nice.")

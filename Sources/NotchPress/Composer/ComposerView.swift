@@ -164,6 +164,21 @@ struct EditorView: View {
                     NotchField(placeholder: "Who said it, or where it's from", text: $store.draft.quoteCitation, font: Theme.font(13))
                 }
                 .transition(.notchSwap)
+
+                GrowingTextView(
+                    text: $store.draft.afterQuote,
+                    placeholder: "Add your own words after the quote (optional). Markdown works.",
+                    font: .systemFont(ofSize: 15),
+                    minHeight: 44,
+                    maxHeight: 100_000,
+                    focusToken: 0,
+                    onFocus: { store.notch?.engage() },
+                    onCommandReturn: { store.send() },
+                    onPaste: { store.handlePaste($0) }
+                )
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+                .transition(.notchSwap)
             }
 
             if !store.aiTitleIdeas.isEmpty {

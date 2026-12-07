@@ -151,6 +151,7 @@ extension Draft {
         }
         add(body.components(separatedBy: .newlines).filter { $0.trimmingCharacters(in: .whitespaces) != "[gallery]" }.joined(separator: "\n"))
         add(quoteCitation.isEmpty ? nil : "— " + quoteCitation)
+        add(afterQuote)
         for m in media { add(m.caption); add(m.alt) }
         add(excerpt)
         return parts.joined(separator: "\n\n")

@@ -241,6 +241,11 @@ final class AppStore {
         withAnimation(Motion.resize) {
             // Moving between link and text formats shouldn't strand what was typed.
             if draft.format == .link, format != .link, let url = draft.linkURL, draft.body.isEmpty { draft.body = url.absoluteString; draft.linkURL = nil; draft.linkPreview = nil }
+            // Leaving a quote post keeps what was written after the quote, under the rest of the text.
+            if draft.format == .quote, format != .quote, !draft.afterQuote.isEmpty {
+                draft.body += (draft.body.isEmpty ? "" : "\n\n") + draft.afterQuote
+                draft.afterQuote = ""
+            }
             draft.format = format
             draft.formatPicked = true
         }

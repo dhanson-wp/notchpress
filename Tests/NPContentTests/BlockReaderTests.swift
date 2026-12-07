@@ -77,6 +77,28 @@ import Testing
         #expect(r.read.quoteCitation == d.quoteCitation)
     }
 
+    @Test func quoteWithContentAfterRoundTrip() {
+        var d = F.draft(.quote, body: "To be.")
+        d.quoteCitation = "Shakespeare"
+        d.afterQuote = "My take on it, with a [link](https://example.com).\n\n## A heading\n\n- one\n- two\n\n> Another quote inside"
+        let r = roundTrip(d)
+        #expect(r.first == r.second)
+        #expect(r.read.isLossless)
+        #expect(r.read.body == "To be.")
+        #expect(r.read.quoteCitation == "Shakespeare")
+        #expect(r.read.afterQuote == d.afterQuote)
+    }
+
+    @Test func quoteWithImageAfterRoundTrip() {
+        var d = F.draft(.quote, body: "To be.", media: [F.image(42, alt: "Stage")])
+        d.afterQuote = "Seen at the theatre."
+        let r = roundTrip(d)
+        #expect(r.first == r.second)
+        #expect(r.read.isLossless)
+        #expect(r.read.afterQuote == "Seen at the theatre.")
+        #expect(r.read.media.count == 1)
+    }
+
     @Test func imageRoundTrip() {
         let d = F.draft(.image, body: "Nice.", media: [F.image(42, alt: "A \"quoted\" alt & [brackets]", caption: "Sunset -- at the lake & 🌅\nsecond line")])
         let r = roundTrip(d)
