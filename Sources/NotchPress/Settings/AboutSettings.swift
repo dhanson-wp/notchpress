@@ -7,7 +7,7 @@ struct AboutSettings: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Image(systemName: "rectangle.topthird.inset.filled").font(.system(size: 44)).foregroundStyle(.tint)
+            Image(nsImage: NotchPressMark.image(size: 56)).renderingMode(.template).foregroundStyle(.tint)
             Text("NotchPress").font(.title2.bold())
             Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0")").foregroundStyle(.secondary)
             Text("Draft and publish to any WordPress site from your MacBook notch.").multilineTextAlignment(.center)

@@ -167,7 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func installStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled", accessibilityDescription: "NotchPress")
+        item.button?.image = NotchPressMark.image(size: 18)
         let menu = NSMenu()
         menu.addItem(withTitle: "Open NotchPress", action: #selector(openNotch), keyEquivalent: "").target = self
         menu.addItem(withTitle: "New Post", action: #selector(newPost), keyEquivalent: "").target = self
