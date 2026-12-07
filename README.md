@@ -72,24 +72,7 @@ You can change the first two in Settings.
 
 ## Roadmap
 
-- [x] Notch composer with hover, hotkey, and drag to open
-- [x] Every post format
-- [x] Categories, tags, and custom taxonomies
-- [x] Scheduling, drafts, and private posts
-- [x] Image, video, and audio uploads with alt text
-- [x] VideoPress uploads on sites that have it
-- [x] Media library: pick existing media, or upload without making a post
-- [x] Several galleries in one post
-- [x] Jetpack Social, newsletter, SEO, and ActivityPub options
-- [x] Clipboard tray and grab current tab
-- [x] Reopen and edit recent posts
-- [x] Bring your own AI, plus a built-in MCP server
-- [x] `notchpress://` links for Raycast, Alfred, and screenshot tools
-- [ ] Signed, notarized releases with auto-update
-- [ ] Homebrew cask
-- [ ] Share menu extension
-- [ ] Shortcuts actions
-- [ ] Custom post types
+Signed releases, a Homebrew cask, a Share menu extension, and more are on the way. See [ROADMAP.md](ROADMAP.md) for what's done and what's next.
 
 ## Building from source
 
