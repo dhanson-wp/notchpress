@@ -5,8 +5,6 @@ import NPContent
 import NPCore
 import NPWordPress
 
-enum SettingsTab: Hashable { case sites, general, ai, about }
-
 /// The app's connections to the outside: the Keychain, WordPress, link previews, and AI.
 final class Services {
     let credentials: CredentialStore

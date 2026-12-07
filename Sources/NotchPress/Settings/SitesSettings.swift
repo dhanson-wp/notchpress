@@ -1,0 +1,97 @@
+import SwiftUI
+
+/// Connected sites, and adding one by address, WordPress.com sign-in, or application password.
+struct SitesSettings: View {
+    @Bindable var store: AppStore
+    @State private var address = ""
+    @State private var showManual = false
+    @State private var username = ""
+    @State private var password = ""
+    @State private var picked: Set<UUID> = []
+    @State private var filter = ""
+
+    var body: some View {
+        Form {
+            if !store.wpcomCandidates.isEmpty { candidates } else {
+                Section("Connected sites") {
+                    if store.sites.isEmpty { Text("No sites yet.").foregroundStyle(.secondary) }
+                    ForEach(store.sites) { site in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(site.name)
+                                Text("\(site.host) · \(site.kind == .wpcom ? "WordPress.com sign-in" : "Application password")\(site.capabilities.hasJetpack ? " · Jetpack" : "")")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if store.siteBusy.contains(site.id) { ProgressView().controlSize(.small) }
+                            Button("Refresh") { store.refreshCapabilities(site) }.help("Read again what this site supports")
+                            Button("Remove", role: .destructive) { store.remove(site) }
+                        }
+                    }
+                }
+                Section("Add a site") {
+                    HStack {
+                        TextField("Site address", text: $address, prompt: Text("yoursite.com")).onSubmit(connect)
+                        Button("Connect", action: connect).disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
+                    Text("Your browser opens the site's own approve screen. Works with WordPress 5.6 and later.").font(.caption).foregroundStyle(.secondary)
+                    if store.services.wpcomAvailable {
+                        Button("Sign in with WordPress.com…") { store.connectWPCom() }
+                    } else {
+                        Text("WordPress.com sign-in isn't set up in this build. Sites on WordPress.com and Jetpack sites can still connect by address when application passwords are on.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    DisclosureGroup("Paste an application password instead", isExpanded: $showManual) {
+                        TextField("Username", text: $username)
+                        SecureField("Application password", text: $password)
+                        Button("Connect with this password") {
+                            store.connectManually(address: address, username: username, password: password)
+                            password = ""
+                        }
+                        .disabled(address.isEmpty || username.isEmpty || password.isEmpty)
+                    }
+                    status
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    @ViewBuilder private var status: some View {
+        switch store.addSiteState {
+        case .idle: EmptyView()
+        case .working(let text), .waitingForBrowser(let text): Label(text, systemImage: "hourglass").foregroundStyle(.secondary)
+        case .failed(let text): Label(text, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+        }
+    }
+
+    private var candidates: some View {
+        Section("Choose the sites to post to") {
+            TextField("Filter", text: $filter)
+            let shown = store.wpcomCandidates.filter { filter.isEmpty || $0.name.localizedCaseInsensitiveContains(filter) || $0.host.localizedCaseInsensitiveContains(filter) }
+            List(shown) { site in
+                Toggle(isOn: Binding { picked.contains(site.id) } set: { if $0 { picked.insert(site.id) } else { picked.remove(site.id) } }) {
+                    VStack(alignment: .leading) { Text(site.name); Text(site.host).font(.caption).foregroundStyle(.secondary) }
+                }
+            }
+            .frame(height: 280)
+            HStack {
+                Button("Cancel") { store.wpcomCandidates = []; picked = [] }
+                Spacer()
+                status
+                Button("Add \(picked.count) site\(picked.count == 1 ? "" : "s")") {
+                    store.addWPComSites(store.wpcomCandidates.filter { picked.contains($0.id) })
+                    picked = []
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(picked.isEmpty)
+            }
+        }
+    }
+
+    private func connect() {
+        let value = address.trimmingCharacters(in: .whitespaces)
+        guard !value.isEmpty else { return }
+        store.connectSite(address: value)
+    }
+}
