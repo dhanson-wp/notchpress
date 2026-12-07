@@ -120,6 +120,10 @@ public struct Draft: Codable, Hashable, Sendable, Identifiable {
     public var siteID: UUID?
     public var remoteID: Int?
     public var remoteLink: URL?
+    /// The post's status on the site after the last send or when it was opened from the site
+    /// (`draft`, `publish`, `future`, ...). Nil for drafts that never reached the site, and for
+    /// drafts saved before this field existed.
+    public var remoteStatus: String?
     public var format: PostFormat
     public var title: String
     /// The text the person typed. Blank lines separate paragraphs. Light Markdown is allowed
@@ -178,6 +182,21 @@ public struct Draft: Codable, Hashable, Sendable, Identifiable {
             && linkURL == nil && media.isEmpty
             && quoteCitation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && afterQuote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// True when the site has this post as something readers can see or will see: published,
+    /// private, or scheduled. Saving such a post as a draft would take it down, so that isn't offered.
+    public var isLiveOnSite: Bool {
+        guard remoteID != nil else { return false }
+        if let remoteStatus { return !["draft", "pending", "auto-draft"].contains(remoteStatus) }
+        // Older drafts don't know their site status: anything sent with an intent other than draft went out.
+        return sync != .local && intent != .draft
+    }
+
+    /// Whether "Save draft" should be offered next to the send button: there's something to save,
+    /// the send button doesn't already save a draft, and the post isn't live on the site.
+    public var canSaveAsSiteDraft: Bool {
+        !isEmpty && intent != .draft && !isLiveOnSite
     }
 
     /// A one-line label for lists: the title, or the start of the body, or the link.

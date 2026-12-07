@@ -32,3 +32,39 @@ import Testing
         #expect(!text.contains("s3cret") && !text.contains("abcd"))
     }
 }
+
+@Test func saveAsDraftIsOfferedOnlyBeforeThePostIsLive() {
+    var d = Draft()
+    #expect(!d.canSaveAsSiteDraft, "nothing to save yet")
+    d.body = "hello"
+    #expect(d.canSaveAsSiteDraft)
+
+    d.intent = .draft
+    #expect(!d.canSaveAsSiteDraft, "the send button already saves a draft")
+    d.intent = .schedule(Date().addingTimeInterval(3600))
+    #expect(d.canSaveAsSiteDraft)
+
+    // Saved to the site as a draft: still offered, so the person can keep saving before publishing.
+    d.remoteID = 42; d.remoteStatus = "draft"; d.sync = .synced
+    #expect(!d.isLiveOnSite)
+    #expect(d.canSaveAsSiteDraft)
+
+    for status in ["publish", "future", "private"] {
+        d.remoteStatus = status
+        #expect(d.isLiveOnSite)
+        #expect(!d.canSaveAsSiteDraft, "saving \(status) as a draft would take it down")
+    }
+}
+
+@Test func olderDraftsWithoutAStatusAreTreatedAsLiveOnceSent() throws {
+    var d = Draft(); d.body = "hi"; d.remoteID = 7; d.sync = .synced
+    #expect(d.isLiveOnSite)
+    d.intent = .draft
+    #expect(!d.isLiveOnSite)
+
+    // Drafts saved before remoteStatus existed still load.
+    var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Draft())) as! [String: Any]
+    json.removeValue(forKey: "remoteStatus")
+    let old = try JSONDecoder().decode(Draft.self, from: JSONSerialization.data(withJSONObject: json))
+    #expect(old.remoteStatus == nil)
+}
