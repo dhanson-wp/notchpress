@@ -27,10 +27,26 @@ extension AppStore {
         Task { await send(draftID: id) }
     }
 
+    /// Saves the post in the composer to the site as a draft, whatever the send button is set to.
+    /// The choice of Publish or Schedule stays, so the same post can go out later from the notch.
+    func saveDraftToSite() {
+        guard !publish.isWorking, draft.canSaveAsSiteDraft else { return }
+        guard site != nil else { say("Connect a site first.", isError: true); return }
+        flushSave()
+        let id = draft.id
+        Task { await send(draftID: id, asDraft: true) }
+    }
+
     /// Runs the whole send for one draft: uploads, terms, markup, then the post itself.
+    /// With `asDraft`, the post goes to the site as a draft and the draft's own intent is left as it was.
     @discardableResult
-    func send(draftID id: UUID) async -> SendOutcome {
+    func send(draftID id: UUID, asDraft: Bool = false) async -> SendOutcome {
         guard var d = (draft.id == id ? draft : drafts.first { $0.id == id }) else { return .failed("That draft is gone.") }
+        // Never turn a live post back into a draft: that would take it off the site.
+        if asDraft, d.isLiveOnSite { return .failed("This post is already on the site, so it can't be saved as a draft.") }
+        let intent: PublishIntent = asDraft ? .draft : d.intent
+        // The draft as it goes out: the same post, with the intent of this send.
+        func outgoing(_ d: Draft) -> Draft { var copy = d; copy.intent = intent; return copy }
         // Never guess the site: a post id only means something on the site it came from.
         guard let site = site(id: d.siteID) else {
             let message = "This draft's site isn't connected any more. Pick a site and send it again."
@@ -98,7 +114,7 @@ extension AppStore {
             }
 
             // 2. Terms typed by name become ids, created on the site when new.
-            progress(label(for: d.intent, done: false))
+            progress(label(for: intent, done: false))
             var termIDs = d.termIDs
             for (slug, names) in d.termNames {
                 guard let taxonomy = site.capabilities.taxonomies.first(where: { $0.slug == slug }) else { continue }
@@ -118,7 +134,7 @@ extension AppStore {
             // 3. Jetpack's "Auto-generate metadata" only runs in the block editor, so do its job here:
             // fill a blank SEO title or description from Jetpack AI when the site has it turned on.
             // Best effort: the post still goes out if Jetpack AI is out of requests or unreachable.
-            let wants = d.wantsGeneratedSEO(on: site.capabilities)
+            let wants = outgoing(d).wantsGeneratedSEO(on: site.capabilities)
             if wants.title || wants.description {
                 let auto = await client.jetpackSEOAutoSettings()
                 if auto.enabled {
@@ -129,14 +145,14 @@ extension AppStore {
                     if let t = generated.title { d.seoTitle = t }
                     if let s = generated.description { d.seoDescription = s }
                     if generated.title != nil || generated.description != nil { commit(d) }
-                    progress(label(for: d.intent, done: false))
+                    progress(label(for: intent, done: false))
                 }
             }
 
             // 4. Markup and the post.
             let content = BlockSerializer.content(for: d, site: site)
             let featured = d.featuredMediaID.flatMap { fid in d.media.first { $0.id == fid }?.remoteID }
-            var payload = PostPayloadBuilder.payload(for: d, site: site, content: content, termIDs: termIDs, featuredMediaID: featured)
+            var payload = PostPayloadBuilder.payload(for: outgoing(d), site: site, content: content, termIDs: termIDs, featuredMediaID: featured)
             // Updating a post that has a featured image NotchPress didn't set: leave it alone.
             if d.remoteID != nil, featured == nil { payload.featuredMedia = nil }
             let remote: RemotePost
@@ -145,21 +161,23 @@ extension AppStore {
 
             d.remoteID = remote.id
             d.remoteLink = remote.link
+            d.remoteStatus = remote.status
             d.sync = .synced
             d.updatedAt = Date()
             commit(d)
-            let outcome: SendOutcome = switch d.intent {
+            let outcome: SendOutcome = switch intent {
             case .draft: .savedAsDraft
             case .schedule(let date): .scheduled(date)
             case .publish, .privatePost: .published(remote.link)
             }
-            finish(d, site: site, outcome: outcome, inComposer: inComposer())
+            finish(d, intent: intent, site: site, outcome: outcome, inComposer: inComposer())
             return outcome
         } catch {
             let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             for i in d.media.indices { if case .uploading = d.media[i].state { d.media[i].state = .failed(message: message) } }
             // A site we couldn't reach gets another try later. Anything else needs the person.
-            if case WordPressError.unreachable = error { d.sync = .queued(message: message) }
+            // A one-off draft save isn't queued: the retry would send it with the draft's own intent and publish it.
+            if case WordPressError.unreachable = error, !asDraft { d.sync = .queued(message: message) }
             commit(d)
             if inComposer() { withAnimation(Motion.snap) { publish = .failed(message: message) } }
             return .failed(message)
@@ -174,14 +192,14 @@ extension AppStore {
         }
     }
 
-    private func finish(_ d: Draft, site: Site, outcome: SendOutcome, inComposer: Bool) {
-        let doneLabel = label(for: d.intent, done: true)
+    private func finish(_ d: Draft, intent: PublishIntent, site: Site, outcome: SendOutcome, inComposer: Bool) {
+        let doneLabel = label(for: intent, done: true)
         if inComposer {
             withAnimation(Motion.snap) { publish = .done(label: doneLabel, link: d.remoteLink) }
             NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
         }
         // A post that went out is finished here: it lives on the site now.
-        let keepLocal = d.intent == .draft
+        let keepLocal = intent == .draft
         if !keepLocal {
             cancelPendingSave()
             finished.insert(d.id)
@@ -284,12 +302,13 @@ extension AppStore {
         if let v = post.meta[WPKeys.activityPubVisibility]?.stringValue, let visibility = ActivityPubOptions.Visibility(rawValue: v) { d.activityPub.visibility = visibility }
         for field in caps.metaFields { if let value = post.meta[field.key] { d.meta[field.key] = value } }
         result.apply(to: &d, siteID: site.id)
+        // A draft from the site opens ready to publish, with Save draft beside the button to keep working on it.
         d.intent = switch post.status {
         case "future": .schedule(post.date ?? Date().addingTimeInterval(3600))
-        case "draft", "pending", "auto-draft": .draft
         case "private": .privatePost
         default: .publish
         }
+        d.remoteStatus = post.status
         d.sync = .synced
         d.origin = "site"
         open(d)

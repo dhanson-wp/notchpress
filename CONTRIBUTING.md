@@ -55,3 +55,15 @@ The README images are drawn offscreen, so they never include anyone's desktop:
 ## Not here yet
 
 The Share menu extension and Shortcuts actions need an Xcode project (app extensions and App Intents metadata). Notarized releases, auto-update, and a Homebrew cask come with that.
+
+## Cutting a release
+
+```bash
+tools/release.sh 0.2.0
+```
+
+That builds a universal app from the last commit (not your working copy), stamps the version, and writes a `.dmg`, a `.zip`, and their SHA-256 checksums to `~/Library/Developer/NotchPress/dist`. It doesn't touch the copy in `~/Applications`, and it never includes WordPress.com app secrets.
+
+Without a signing identity the app is ad hoc signed. To sign and notarize, set `SIGN_IDENTITY` to a Developer ID Application identity and `NOTARY_PROFILE` to a `notarytool` keychain profile; the header of [tools/release.sh](tools/release.sh) has the one-time setup. Credentials stay in your keychain, never in the repo.
+
+Before you run it, move the notes under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) to a dated version heading and make sure `CFBundleShortVersionString` in `Info.plist.in` matches. The changelog follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and that version's section becomes the GitHub release notes. Then tag the commit as `v0.2.0` and attach the three files to the release.
