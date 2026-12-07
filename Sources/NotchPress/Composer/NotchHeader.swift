@@ -13,6 +13,9 @@ struct NotchHeader: View {
             trailing
         }
         .padding(.horizontal, 14)
+        // Looked at once each time the strip appears. Nothing polls for it.
+        .task { store.refreshFollowHint() }
+        .onChange(of: store.clipboard) { _, _ in store.refreshFollowHint() }
     }
 
     @ViewBuilder private var siteMenu: some View {
@@ -50,12 +53,26 @@ struct NotchHeader: View {
         HStack(spacing: 2) {
             statusLabel
             if store.route != .welcome {
+                followButton
                 IconButton(symbol: "tray.full", help: "Drafts and recent posts", active: store.route == .drafts, size: 24) {
                     withAnimation(Motion.resize) { store.route = store.route == .drafts ? .composer : .drafts }
                     if store.route == .drafts { store.loadPosts() }
                 }
                 IconButton(symbol: "square.and.pencil", help: "New post", size: 24) { store.newDraft() }
             }
+        }
+    }
+
+    /// Opens the Follow card. Tinted when the clipboard or the front browser tab holds a link; while
+    /// the notch is only peeking, that tinted state is the only one shown.
+    @ViewBuilder private var followButton: some View {
+        let hint = store.follow.hintURL
+        if store.route == .follow {
+            IconButton(symbol: "person.crop.circle.badge.plus", help: "Back to your post", active: true, size: 24) { store.closeFollow() }
+        } else if let hint {
+            IconButton(symbol: "person.crop.circle.badge.plus", help: "Follow \(FollowModel.host(hint))", active: true, size: 24) { store.openFollow(prefill: hint) }
+        } else if store.notch?.model.phase != .peek {
+            IconButton(symbol: "person.crop.circle.badge.plus", help: "Follow a blog", size: 24) { store.openFollow() }
         }
     }
 

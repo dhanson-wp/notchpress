@@ -64,7 +64,16 @@ extension AppStore {
         DropChoices(formats: Array(formats.prefix(7)),
                     // A post you started counts, even before anything is in it, once you picked its format.
                     current: draft.formatIsOpen ? nil : draft.format,
-                    library: route == .library)
+                    library: route == .library,
+                    followHost: sites.isEmpty ? nil : Self.draggedLinkHost())
+    }
+
+    /// The host of the web link being dragged, when a link is all the drag carries.
+    static func draggedLinkHost() -> String? {
+        let items = capturedItems(from: NSPasteboard(name: .drag))
+        guard !items.isEmpty, case .url(let url, _)? = items.first,
+              items.allSatisfy({ if case .url = $0 { true } else { false } }) else { return nil }
+        return FollowModel.host(url)
     }
 
     /// Handles a drop on the notch.
@@ -96,6 +105,13 @@ extension AppStore {
             switch target {
             case .library:
                 uploadToLibrary(items.compactMap { if case .file(let url) = $0 { url } else { nil } })
+                return
+            case .follow:
+                if let url = items.lazy.compactMap({ if case .url(let url, _) = $0 { url } else { nil } }).first {
+                    openFollow(url.absoluteString)
+                } else {
+                    say("That isn't a web link, so there's no blog to follow.", isError: true)
+                }
                 return
             case .format(let format):
                 if !draft.isEmpty { newDraft(format: format) }
@@ -285,6 +301,8 @@ extension AppStore {
                 if route != .composer, route != .welcome { route = .composer }
             }
             notch?.open(.notice)
+        case .follow(let request):
+            openFollow(request.url?.absoluteString)
         case .oauthCallback(let url):
             finishWPComSignIn(callback: url)
         case .appPasswordCallback(let url):

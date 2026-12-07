@@ -38,6 +38,7 @@ struct NotchContent: View {
                 case .drafts: DraftsView(store: store)
                 case .clipboard: ClipboardView(store: store)
                 case .library: LibraryView(store: store)
+                case .follow: FollowCardView(store: store)
                 case .welcome: WelcomeView(store: store)
                 }
             }

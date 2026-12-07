@@ -3,6 +3,7 @@ import NPAI
 import NPAuth
 import NPContent
 import NPCore
+import NPFediverse
 import NPWordPress
 
 enum SettingsTab: Hashable { case sites, general, ai, about }
@@ -11,6 +12,10 @@ enum SettingsTab: Hashable { case sites, general, ai, about }
 final class Services {
     let credentials: CredentialStore
     let previews = LinkPreviewFetcher()
+    /// Finds a blog's fediverse accounts and feed.
+    let discovery = ActorDiscovery()
+    /// Follows a fediverse account from one of the person's sites.
+    let follower: any FediverseFollower = BrowserHandoffFollower()
     let wpcomConfig: WPComOAuthConfig?
     var showSettings: (SettingsTab) -> Void = { _ in }
     private let settings: AppSettings
@@ -32,6 +37,15 @@ final class Services {
             throw WordPressError.signedOut(message: "NotchPress has no saved sign-in for \(site.host). Reconnect it in Settings.")
         }
         return WordPressClient(site: site, credential: credential)
+    }
+
+    /// The Reader belongs to a WordPress.com account, not to a site. This uses the active site's
+    /// account when it has one, else any connected WordPress.com account. Nil when there is none.
+    func reader(preferring site: Site?, among sites: [Site], accounts: [WPComAccountRecord] = []) -> WPComReader? {
+        for key in WPComReader.credentialKeys(active: site, sites: sites, accounts: accounts) {
+            if case .bearer(let token)? = try? credentials.load(for: key) { return WPComReader(token: token) }
+        }
+        return nil
     }
 
     // MARK: AI

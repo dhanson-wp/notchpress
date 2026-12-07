@@ -53,10 +53,21 @@ public struct ShotHandoff: Sendable, Equatable, Hashable {
     public var isUploaded: Bool { mediaID != nil && mediaURL != nil }
 }
 
+/// `notchpress://follow`: open the Follow card for a blog.
+public struct FollowRequest: Sendable, Equatable, Hashable {
+    /// The blog's address, or any page or post on it. Nil opens the card empty.
+    public var url: URL?
+
+    public init(url: URL? = nil) {
+        self.url = url
+    }
+}
+
 public enum IncomingCommand: Sendable, Equatable {
     case newPost(NewPostRequest)
     case quote(QuoteRequest)
     case shot(ShotHandoff)
+    case follow(FollowRequest)
     case open
     case oauthCallback(URL)
     case appPasswordCallback(URL)
@@ -131,6 +142,9 @@ public enum NotchPressURL {
             return .shot(ShotHandoff(site: string("site"), mediaID: mediaID, mediaURL: mediaURL, localFile: file, kind: kind,
                                      width: int("width").flatMap { $0 > 0 ? $0 : nil },
                                      height: int("height").flatMap { $0 > 0 ? $0 : nil }))
+        case ("follow", []):
+            // A missing or rejected url still opens the card, empty.
+            return .follow(FollowRequest(url: webURL("url")))
         case ("open", []):
             return .open
         case ("oauth", ["callback"]):
@@ -173,6 +187,9 @@ public enum NotchPressURL {
             add("kind", s.kind.rawValue)
             add("width", s.width.map(String.init))
             add("height", s.height.map(String.init))
+        case .follow(let f):
+            comps.host = "follow"
+            add("url", f.url?.absoluteString)
         case .open:
             comps.host = "open"
         case .oauthCallback(let u), .appPasswordCallback(let u):

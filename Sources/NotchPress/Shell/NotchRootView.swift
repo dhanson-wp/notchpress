@@ -1,3 +1,4 @@
+import NPCore
 import os
 import SwiftUI
 import UniformTypeIdentifiers
@@ -188,7 +189,11 @@ private struct DropZone: View {
     let model: NotchModel
     let choices: DropChoices
 
+    /// What "Post about this" starts: a link post where the site has them.
+    private var linkFormat: PostFormat { choices.formats.contains(.link) ? .link : (choices.formats.first ?? .standard) }
+
     private var caption: String {
+        if let host = choices.followHost { return "Post about this link, or follow \(host)" }
         if choices.library { return "Drop on Library to upload, or on a format to start a post" }
         if choices.current != nil { return "Add to this post, or drop on a format to start a new one" }
         return "Drop on a format to start a post"
@@ -201,10 +206,16 @@ private struct DropZone: View {
                 if let current = choices.current {
                     tile(.current, symbol: current.symbol, title: "This post", detail: current.label, prominent: true)
                 }
-                ForEach(choices.formats) { format in
-                    tile(.format(format), symbol: format.symbol, title: format.label)
+                if choices.followHost != nil {
+                    // A web link: write about it, or follow the blog it came from.
+                    tile(.format(linkFormat), symbol: linkFormat.symbol, title: "Post about this")
+                    tile(.follow, symbol: "person.crop.circle.badge.plus", title: "Follow this blog")
+                } else {
+                    ForEach(choices.formats) { format in
+                        tile(.format(format), symbol: format.symbol, title: format.label)
+                    }
                 }
-                if choices.library {
+                if choices.library, choices.followHost == nil {
                     tile(.library, symbol: "photo.on.rectangle.angled", title: "Library", prominent: true)
                 }
             }

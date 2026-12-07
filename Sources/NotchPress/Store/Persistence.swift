@@ -34,6 +34,19 @@ struct Persistence {
         try? data.write(to: sitesFile, options: .atomic)
     }
 
+    private var accountsFile: URL { root.appendingPathComponent("wpcom-accounts.json") }
+
+    /// WordPress.com accounts signed in to, by id and name. Tokens stay in the Keychain.
+    func loadWPComAccounts() -> [WPComAccountRecord] {
+        guard let data = try? Data(contentsOf: accountsFile) else { return [] }
+        return (try? Self.decoder.decode([WPComAccountRecord].self, from: data)) ?? []
+    }
+
+    func saveWPComAccounts(_ accounts: [WPComAccountRecord]) {
+        guard let data = try? Self.encoder.encode(accounts) else { return }
+        try? data.write(to: accountsFile, options: .atomic)
+    }
+
     func loadDrafts() -> [Draft] {
         let files = (try? FileManager.default.contentsOfDirectory(at: draftsDir, includingPropertiesForKeys: nil)) ?? []
         return files.filter { $0.pathExtension == "json" }

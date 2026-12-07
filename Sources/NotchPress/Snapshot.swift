@@ -21,6 +21,14 @@ enum Snapshot {
         var long = false
         /// Shows the drop zone, as while a drag is near the notch, with this target under the pointer.
         var dropTarget: NotchModel.DropTarget?
+        /// Shows the Follow card in this made-up state.
+        var follow: FollowModel.Demo?
+        /// Shows the drop zone as it looks while a web link from this host is dragged.
+        var linkHost: String?
+        /// Marks a link as waiting on the clipboard, which tints the Follow button.
+        var followHint = false
+        /// Shows the notch as it swells when the pointer arrives, before it opens.
+        var hoverPeek = false
     }
 
     private static var windows: [NSWindow] = []
@@ -37,6 +45,18 @@ enum Snapshot {
             Scene(name: "drop-zone", format: .video, height: 190, dropTarget: .format(.quote)),
             Scene(name: "published", format: .status, height: 96,
                   message: PeekMessage(symbol: "checkmark.circle.fill", text: "Published", tone: .success, detail: "fieldnotes.blog")),
+            Scene(name: "follow-ready", format: .status, height: 300, follow: .ready),
+            Scene(name: "follow-menu", format: .status, height: 400, follow: .menu),
+            Scene(name: "follow-done", format: .status, height: 300, follow: .done),
+            Scene(name: "follow-one-row-failed", format: .status, height: 300, follow: .failed),
+            Scene(name: "follow-no-actor", format: .status, height: 300, follow: .noActor),
+            Scene(name: "follow-no-reader", format: .status, height: 300, follow: .noReader),
+            Scene(name: "follow-no-keys", format: .status, height: 300, follow: .noKeys),
+            Scene(name: "follow-empty", format: .status, height: 240, follow: .empty),
+            Scene(name: "follow-finding", format: .status, height: 300, follow: .finding),
+            Scene(name: "follow-drop-zone", format: .status, height: 190, dropTarget: .follow, linkHost: "crixu.blog"),
+            Scene(name: "follow-button", format: .status, height: 300, followHint: true),
+            Scene(name: "follow-hover-peek", format: .status, height: 96, followHint: true, hoverPeek: true),
         ]
         var remaining = scenes.count
         for scene in scenes {
@@ -55,15 +75,22 @@ enum Snapshot {
                     store.sites = [site]
                 }
             }
+            if let demo = scene.follow { store.follow.load(demo); store.route = .follow }
+            if scene.followHint { store.follow.hintURL = URL(string: "https://crixu.blog/") }
+            let linkHost = scene.linkHost
             if let target = scene.dropTarget {
                 model.dragInFlight = true; model.isDropTargeted = true; model.dropTarget = target; model.phase = .peek
-            } else if let message = scene.message { model.peekMessage = message; model.phase = .peek } else { model.phase = .expanded }
+            } else if scene.hoverPeek { model.phase = .peek } else if let message = scene.message { model.peekMessage = message; model.phase = .peek } else { model.phase = .expanded }
             let size = CGSize(width: 900, height: scene.height)
             let view = ZStack(alignment: .top) {
                 LinearGradient(colors: [Color(red: 0.24, green: 0.30, blue: 0.52), Color(red: 0.55, green: 0.42, blue: 0.62), Color(red: 0.93, green: 0.66, blue: 0.52)],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
                 Rectangle().fill(.black.opacity(0.28)).frame(height: 34)
-                NotchRootView(model: model, expandedWidth: 640, onDismiss: {}, dropChoices: { store.dropChoices }, header: { NotchHeader(store: store) }, content: { NotchContent(store: store) })
+                NotchRootView(model: model, expandedWidth: 640, onDismiss: {}, dropChoices: {
+                    var choices = store.dropChoices
+                    if let linkHost { choices.followHost = linkHost }
+                    return choices
+                }, header: { NotchHeader(store: store) }, content: { NotchContent(store: store) })
             }
             .frame(width: size.width, height: size.height)
             .environment(\.colorScheme, .dark)

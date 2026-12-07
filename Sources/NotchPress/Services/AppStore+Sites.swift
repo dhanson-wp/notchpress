@@ -134,6 +134,14 @@ extension AppStore {
         let me = try await account.me()
         let found = try await account.sites(accountID: String(me.id))
         try services.credentials.save(.bearer(token: token), for: "wpcom:\(me.id)")
+        // Remember the account itself, so the Reader can use it even if no site of it is added.
+        wpcomAccounts = WPComAccountRecord.upserting(WPComAccountRecord(id: String(me.id), displayName: me.displayName), into: wpcomAccounts)
+        persistence.saveWPComAccounts(wpcomAccounts)
+        if follow.connecting {
+            // Signed in from the Follow card: that was for the Reader, so skip the site list and go back.
+            finishReaderSignIn(name: me.displayName)
+            return
+        }
         withAnimation(Motion.resize) {
             wpcomCandidates = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             addSiteState = .idle
@@ -184,7 +192,9 @@ extension AppStore {
         sites.removeAll { $0.id == site.id }
         saveSites()
         // A WordPress.com token is shared by every site on that account: keep it while any remain.
-        if !sites.contains(where: { $0.credentialKey == site.credentialKey }) { try? services.credentials.delete(for: site.credentialKey) }
+        // An account signed in to for the Reader keeps it too, until that account is forgotten.
+        if !sites.contains(where: { $0.credentialKey == site.credentialKey }),
+           !wpcomAccounts.contains(where: { $0.credentialKey == site.credentialKey }) { try? services.credentials.delete(for: site.credentialKey) }
         if settings.selectedSiteID == site.id { settings.selectedSiteID = sites.first?.id }
         if draft.siteID == site.id {
             if draft.remoteID != nil { draft.remoteID = nil; draft.remoteLink = nil; draft.sync = .local }

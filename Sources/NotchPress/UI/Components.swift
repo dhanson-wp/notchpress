@@ -204,3 +204,27 @@ struct FlowLayout: Layout {
         return (origins, maxX, y + rowHeight)
     }
 }
+
+/// A placeholder block that glints while something loads. It holds still with Reduce Motion on.
+struct Shimmer: View {
+    var radius: CGFloat = 5
+    @State private var sweep: CGFloat = -1
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .fill(Theme.fill)
+            .overlay {
+                GeometryReader { geo in
+                    LinearGradient(colors: [.clear, Theme.fillHover, .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: geo.size.width * 0.6)
+                        .offset(x: sweep * geo.size.width)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .onAppear {
+                guard !Motion.reduce else { return }
+                withAnimation(Motion.shimmer) { sweep = 1 }
+            }
+            .accessibilityHidden(true)
+    }
+}
