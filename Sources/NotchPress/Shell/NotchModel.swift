@@ -1,3 +1,4 @@
+import NPCore
 import SwiftUI
 
 /// What the notch is doing right now. The views read this; the controller changes it.
@@ -26,6 +27,20 @@ final class NotchModel {
     var isDropTargeted = false
     /// True while any drag with content is in flight anywhere on screen.
     var dragInFlight = false
+
+    /// The parts of the drop zone a drag can be let go on.
+    enum DropTarget: Hashable {
+        /// Add to the draft in progress.
+        case current
+        /// Start a post in this format.
+        case format(PostFormat)
+        /// Upload to the media library without making a post.
+        case library
+    }
+    /// The drop target under the pointer while a drag is over the drop zone.
+    var dropTarget: DropTarget?
+    /// Where each drop target sits, in the shape's own coordinate space, reported by the drop zone.
+    var dropTargetFrames: [DropTarget: CGRect] = [:]
     /// The open shape's frame in the panel's coordinate space, reported by the view.
     var shapeFrame: CGRect = .zero
     /// Set when the person has clicked or typed, so moving the pointer away no longer closes the notch.
@@ -46,4 +61,15 @@ struct PeekMessage: Equatable, Identifiable {
     var tone: Tone = .neutral
     /// When set, the message sits in the strip beside the camera housing: text on the left, this on the right.
     var detail: String?
+}
+
+/// What the drop zone offers: the draft in progress (if it has content), the site's formats, and the
+/// media library when it's open.
+struct DropChoices: Equatable {
+    var formats: [PostFormat]
+    /// The format of the draft in progress, or nil when there is nothing in it yet.
+    var current: PostFormat?
+    var library: Bool
+
+    static let none = DropChoices(formats: [], current: nil, library: false)
 }

@@ -165,6 +165,9 @@ public struct Draft: Codable, Hashable, Sendable, Identifiable {
     public var sync: SyncState
     /// Where this draft came from: `composer`, `mcp`, `share`, `shortcut`, `pressshot`.
     public var origin: String
+    /// True once the person picked the format by hand. A picked format is kept when content or
+    /// media arrives, even while the draft is still empty. Nil in drafts saved before this existed.
+    public var formatPicked: Bool?
 
     public init(id: UUID = UUID(), siteID: UUID? = nil, format: PostFormat = .status) {
         self.id = id; self.siteID = siteID; self.format = format
@@ -183,6 +186,10 @@ public struct Draft: Codable, Hashable, Sendable, Identifiable {
             && quoteCitation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && afterQuote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
+
+    /// Whether incoming content may choose the format: only for an empty draft whose format
+    /// the person hasn't picked.
+    public var formatIsOpen: Bool { isEmpty && formatPicked != true }
 
     /// True when the site has this post as something readers can see or will see: published,
     /// private, or scheduled. Saving such a post as a draft would take it down, so that isn't offered.

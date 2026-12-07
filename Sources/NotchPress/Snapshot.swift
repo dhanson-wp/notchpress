@@ -19,6 +19,8 @@ enum Snapshot {
         var message: PeekMessage?
         /// Fills the post with many paragraphs, to check that a long post still fits.
         var long = false
+        /// Shows the drop zone, as while a drag is near the notch, with this target under the pointer.
+        var dropTarget: NotchModel.DropTarget?
     }
 
     private static var windows: [NSWindow] = []
@@ -32,6 +34,7 @@ enum Snapshot {
             Scene(name: "quote", format: .quote, height: 330),
             Scene(name: "publish-options", format: .status, options: true, height: 600),
             Scene(name: "long-post", format: .standard, options: true, height: 720, long: true),
+            Scene(name: "drop-zone", format: .video, height: 190, dropTarget: .format(.quote)),
             Scene(name: "published", format: .status, height: 96,
                   message: PeekMessage(symbol: "checkmark.circle.fill", text: "Published", tone: .success, detail: "fieldnotes.blog")),
         ]
@@ -52,13 +55,15 @@ enum Snapshot {
                     store.sites = [site]
                 }
             }
-            if let message = scene.message { model.peekMessage = message; model.phase = .peek } else { model.phase = .expanded }
+            if let target = scene.dropTarget {
+                model.dragInFlight = true; model.isDropTargeted = true; model.dropTarget = target; model.phase = .peek
+            } else if let message = scene.message { model.peekMessage = message; model.phase = .peek } else { model.phase = .expanded }
             let size = CGSize(width: 900, height: scene.height)
             let view = ZStack(alignment: .top) {
                 LinearGradient(colors: [Color(red: 0.24, green: 0.30, blue: 0.52), Color(red: 0.55, green: 0.42, blue: 0.62), Color(red: 0.93, green: 0.66, blue: 0.52)],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
                 Rectangle().fill(.black.opacity(0.28)).frame(height: 34)
-                NotchRootView(model: model, expandedWidth: 640, onDismiss: {}, header: { NotchHeader(store: store) }, content: { NotchContent(store: store) })
+                NotchRootView(model: model, expandedWidth: 640, onDismiss: {}, dropChoices: { store.dropChoices }, header: { NotchHeader(store: store) }, content: { NotchContent(store: store) })
             }
             .frame(width: size.width, height: size.height)
             .environment(\.colorScheme, .dark)
