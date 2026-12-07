@@ -84,7 +84,7 @@ struct SettingsView: View {
         case .capture: CaptureSettings(store: store, onChange: onChange)
         case .fediverse: FediverseSettings(store: store)
         case .aiApps: AIAppsSettings(store: store, onChange: onChange)
-        case .display: DisplaySettings(store: store)
+        case .display: DisplaySettings(store: store, onChange: onChange)
         case .shortcuts: ShortcutsSettings()
         case .about: AboutSettings()
         }
