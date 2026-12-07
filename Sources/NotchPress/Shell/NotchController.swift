@@ -1,12 +1,17 @@
 import AppKit
+import NPCore
 import SwiftUI
 
 /// Owns the notch windows and decides when the notch opens and closes.
 final class NotchController {
     let model: NotchModel
     private let panel = NotchPanel()
-    private let sensorView = NotchSensorView(frame: .zero)
-    private lazy var sensor = NotchSensorPanel(view: sensorView)
+    /// The hot zones at the top of each display NotchPress is on, keyed by display.
+    private var sensors: [String: NotchSensorPanel] = [:]
+    /// The small black notches drawn on displays without one, keyed by display.
+    private var pills: [String: NotchPillPanel] = [:]
+    /// Where the panel opens: chosen when it opens from closed, kept while it's open.
+    private var placement: DisplayPlacement?
     private var monitors: [Any] = []
     private var hoverOpenWork: DispatchWorkItem?
     private var hoverCloseWork: DispatchWorkItem?
@@ -26,8 +31,10 @@ final class NotchController {
     /// Called after the notch finishes opening by hotkey or command, to focus the editor.
     var onOpened: ((NotchModel.OpenReason) -> Void)?
     var onClosed: (() -> Void)?
-
-    /// The window's width. Its height follows the screen.
+    /// Which displays to show on and how. Call `displaysChanged()` after it changes.
+    var displayPreferences: () -> DisplayPreferences = { DisplayPreferences(showOn: .builtIn) }
+    /// The menu bar icon's frame on screen, for displays where the notch opens from the menu bar.
+    var statusItemFrame: () -> CGRect? = { nil }
 
     init() {
         let screen = NotchGeometry.preferredScreen() ?? NSScreen.screens[0]
@@ -39,21 +46,11 @@ final class NotchController {
         panel.onCancel = { [weak self] in self?.close() }
         panel.onResignKey = { [weak self] in self?.panelLostKey() }
 
-        sensorView.onEnter = { [weak self] in self?.pointerReachedNotch() }
-        sensorView.onExit = { [weak self] in self?.pointerLeftNotch() }
-        sensorView.onClick = { [weak self] in self?.open(.menu) }
-        // A drag reaching the notch itself offers the drop zone, even if the drag monitor missed its start.
-        sensorView.onDragEnter = { [weak self] in
-            guard let self else { return }
-            self.model.dragInFlight = true
-            self.dragMoved()
-        }
-
+        layoutSensors()
         layoutWindows()
-        sensor.orderFrontRegardless()
 
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.layoutWindows() }
+            MainActor.assumeIsolated { self?.displaysChanged() }
         }
         installMonitors()
     }
@@ -71,6 +68,7 @@ final class NotchController {
             if reason != .hover, reason != .drag, reason != .notice { model.engaged = true; takeKeyboard(reason) }
             return
         }
+        if model.phase == .collapsed { placement = nil }
         model.reason = reason
         let passive = reason == .hover || reason == .drag || reason == .notice
         model.engaged = !passive
@@ -98,7 +96,7 @@ final class NotchController {
         hoverOpenWork?.cancel(); hoverCloseWork?.cancel()
         generation += 1
         guard model.phase != .collapsed else { return }
-        ignoreHoverUntilExit = sensor.frame.insetBy(dx: -3, dy: -3).contains(NSEvent.mouseLocation)
+        ignoreHoverUntilExit = sensors.values.contains { $0.frame.insetBy(dx: -3, dy: -3).contains(NSEvent.mouseLocation) }
         withAnimation(Motion.close) {
             model.phase = .collapsed
             model.isDropTargeted = false
@@ -124,6 +122,7 @@ final class NotchController {
             return
         }
         orderOutWork?.cancel(); peekWork?.cancel()
+        if model.phase == .collapsed { placement = nil }
         showPanel(interactive: false)
         generation += 1
         let mine = generation
@@ -187,9 +186,10 @@ final class NotchController {
 
     // MARK: Hover
 
-    private func pointerReachedNotch() {
+    private func pointerReachedNotch(on display: String) {
         guard model.phase == .collapsed, hoverOpens(), !ignoreHoverUntilExit else { return }
         hoverOpenWork?.cancel()
+        placement = restingPlacement(display)
         showPanel(interactive: false)
         generation += 1
         let mine = generation
@@ -299,11 +299,12 @@ final class NotchController {
     private func dragMoved() {
         updateClickThrough()
         let pointer = NSEvent.mouseLocation
-        let notch = model.geometry.notchRect
-        let near = CGRect(x: notch.midX - 300, y: notch.maxY - 170, width: 600, height: 172)
+        let near = Self.dropApproach(model.geometry.notchRect)
         switch model.phase {
         case .collapsed:
-            guard near.contains(pointer) else { return }
+            // Any display with a hot zone offers the drop zone; the panel moves to the one being approached.
+            guard let display = sensors.first(where: { Self.dropApproach($0.value.notchRect).contains(pointer) })?.key else { return }
+            placement = restingPlacement(display)
             orderOutWork?.cancel()
             showPanel(interactive: true, tight: true)
             generation += 1
@@ -320,6 +321,11 @@ final class NotchController {
         }
     }
 
+    /// The area around a notch where an approaching drag wakes the drop zone.
+    private static func dropApproach(_ notch: CGRect) -> CGRect {
+        CGRect(x: notch.midX - 300, y: notch.maxY - 170, width: 600, height: 172)
+    }
+
     private func dragEnded() {
         guard model.dragInFlight else { return }
         DropLog.log.notice("drag ended phase=\(String(describing: self.model.phase), privacy: .public) targeted=\(self.model.isDropTargeted)")
@@ -334,25 +340,105 @@ final class NotchController {
         }
     }
 
+    // MARK: Displays
+
+    /// Call when displays connect, disconnect, or rearrange, or when the display settings change.
+    func displaysChanged() {
+        layoutSensors()
+        // Stay put while open; when closed, the next open picks the display again.
+        if let current = placement, model.phase == .collapsed || NotchGeometry.screen(withID: current.display.id) == nil { placement = nil }
+        layoutWindows()
+    }
+
+    private func currentDisplays() -> [DisplayDescription] { NSScreen.screens.map(NotchGeometry.describe) }
+
+    private func restingPlacement(_ display: String) -> DisplayPlacement? {
+        displayPreferences().resting(on: currentDisplays()).first { $0.display.id == display }
+    }
+
+    /// A hot zone on every display NotchPress is on, and a drawn notch on those set to show one.
+    private func layoutSensors() {
+        var keepSensors = Set<String>(), keepPills = Set<String>()
+        for place in displayPreferences().resting(on: currentDisplays()) where place.style.hasSensor {
+            guard let screen = NotchGeometry.screen(withID: place.display.id) else { continue }
+            let id = place.display.id
+            let geometry = NotchGeometry(screen: screen)
+            var hot = geometry.notchRect
+            if place.style == .hiddenEdge {
+                // Nothing drawn, and a menu bar underneath: only claim a sliver at the very top.
+                hot = CGRect(x: hot.minX, y: screen.frame.maxY - 5, width: hot.width, height: 5)
+            }
+            let sensor = sensors[id] ?? makeSensor(for: id)
+            sensor.notchRect = geometry.notchRect
+            sensor.setFrame(hot, display: true)
+            sensor.orderFrontRegardless()
+            keepSensors.insert(id)
+            if place.style == .pill {
+                let pill = pills[id] ?? NotchPillPanel()
+                pills[id] = pill
+                pill.place(over: geometry.notchRect)
+                keepPills.insert(id)
+            }
+        }
+        for (id, sensor) in sensors where !keepSensors.contains(id) { sensor.orderOut(nil); sensors[id] = nil }
+        for (id, pill) in pills where !keepPills.contains(id) { pill.orderOut(nil); pills[id] = nil }
+    }
+
+    private func makeSensor(for display: String) -> NotchSensorPanel {
+        let view = NotchSensorView(frame: .zero)
+        view.onEnter = { [weak self] in self?.pointerReachedNotch(on: display) }
+        view.onExit = { [weak self] in self?.pointerLeftNotch() }
+        view.onClick = { [weak self] in self?.open(.menu) }
+        // A drag reaching the notch itself offers the drop zone, even if the drag monitor missed its start.
+        view.onDragEnter = { [weak self] in
+            guard let self else { return }
+            if self.model.phase == .collapsed { self.placement = self.restingPlacement(display) }
+            self.model.dragInFlight = true
+            self.dragMoved()
+        }
+        let sensor = NotchSensorPanel(view: view)
+        sensors[display] = sensor
+        return sensor
+    }
+
+    /// The display under the pointer when NotchPress is on it, else its first display.
+    private func resolvePlacement() -> DisplayPlacement? {
+        if let placement, NotchGeometry.screen(withID: placement.display.id) != nil { return placement }
+        placement = displayPreferences().target(pointer: NSEvent.mouseLocation, displays: currentDisplays())
+        return placement
+    }
+
+    /// Where the notch is centered on `screen`. Opened from the menu bar, it sits toward the menu bar
+    /// icon, but never so far that the open notch runs off the screen.
+    private func centerX(on screen: NSScreen, style: RestingStyle) -> CGFloat? {
+        guard style == .menuBar else { return nil }
+        let frame = screen.frame
+        var x = frame.maxX - 300
+        // The icon is at the same distance from the right edge on every display's menu bar.
+        if let item = statusItemFrame(), let home = NSScreen.screens.first(where: { $0.frame.intersects(item) }) {
+            x = frame.maxX - (home.frame.maxX - item.midX)
+        }
+        let half = Self.canvasWidth / 2
+        guard frame.width > Self.canvasWidth else { return frame.midX }
+        return min(max(x, frame.minX + half), frame.maxX - half)
+    }
+
+    private static let canvasWidth: CGFloat = 940
+
     // MARK: Layout
 
     /// - Parameter tight: Size the window to the drop zone only, so it covers nothing else on screen.
     private func layoutWindows(tight: Bool = false) {
-        guard let screen = NotchGeometry.preferredScreen() else { return }
-        let geometry = NotchGeometry(screen: screen)
+        let place = resolvePlacement()
+        guard let screen = place.flatMap({ NotchGeometry.screen(withID: $0.display.id) }) ?? NotchGeometry.preferredScreen() else { return }
+        let geometry = NotchGeometry(screen: screen, centerX: place.flatMap { centerX(on: screen, style: $0.style) })
         if geometry != model.geometry { model.geometry = geometry }
         // Tall enough for long posts, but never taller than the screen can show.
         let fullHeight = min(max(screen.frame.height - 70, 480), 1100)
-        let canvas = tight ? CGSize(width: 640, height: 250) : CGSize(width: 940, height: fullHeight)
+        let canvas = tight ? CGSize(width: 640, height: 250) : CGSize(width: Self.canvasWidth, height: fullHeight)
         let room = fullHeight - geometry.notchSize.height - 48
         if abs(model.maxContentHeight - room) > 0.5 { model.maxContentHeight = room }
-        panel.setFrame(CGRect(x: screen.frame.midX - canvas.width / 2, y: screen.frame.maxY - canvas.height,
+        panel.setFrame(CGRect(x: geometry.centerX - canvas.width / 2, y: screen.frame.maxY - canvas.height,
                               width: canvas.width, height: canvas.height), display: true)
-        var hot = geometry.notchRect
-        if !geometry.hasHardwareNotch {
-            // Without a notch there is a menu bar underneath: only claim a sliver at the very top.
-            hot = CGRect(x: hot.minX, y: screen.frame.maxY - 5, width: hot.width, height: 5)
-        }
-        sensor.setFrame(hot, display: true)
     }
 }

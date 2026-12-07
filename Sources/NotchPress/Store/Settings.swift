@@ -17,6 +17,8 @@ final class AppSettings {
     /// JSON of the chosen in-composer AI provider, or empty for none.
     var aiProviderJSON: String { didSet { defaults.set(aiProviderJSON, forKey: "aiProvider") } }
     var hasSeenWelcome: Bool { didSet { defaults.set(hasSeenWelcome, forKey: "hasSeenWelcome") } }
+    /// Which displays the notch shows on, and how on those without a notch.
+    var displays: DisplayPreferences { didSet { displays.save(to: defaults) } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -31,5 +33,6 @@ final class AppSettings {
         mcpEnabled = defaults.bool(forKey: "mcpEnabled")
         aiProviderJSON = defaults.string(forKey: "aiProvider") ?? ""
         hasSeenWelcome = defaults.bool(forKey: "hasSeenWelcome")
+        displays = DisplayPreferences(defaults: defaults)
     }
 }

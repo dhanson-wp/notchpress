@@ -44,6 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.services.showSettings = { [weak self] tab in self?.showSettings(tab) }
         store.notch = notch
         notch.hoverOpens = { store.settings.hoverOpens }
+        notch.displayPreferences = { store.settings.displays }
+        notch.statusItemFrame = { [weak self] in self?.statusItem?.button?.window?.frame }
         notch.onOpened = { _ in store.focusToken += 1 }
         notch.onClosed = { store.flushSave() }
 
@@ -158,13 +160,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if store.settings.clipboardTray { clipboard.start() } else { clipboard.stop() }
         if store.settings.watchScreenshots { screenshots.start() } else { screenshots.stop() }
         if store.settings.mcpEnabled { mcp.start(store: store) } else { mcp.stop(store: store) }
+        notch.displaysChanged()
     }
 
     // MARK: Menu bar
 
     private func installStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled", accessibilityDescription: "NotchPress")
+        item.button?.image = NotchPressMark.image(size: 18)
         let menu = NSMenu()
         menu.addItem(withTitle: "Open NotchPress", action: #selector(openNotch), keyEquivalent: "").target = self
         menu.addItem(withTitle: "New Post", action: #selector(newPost), keyEquivalent: "").target = self

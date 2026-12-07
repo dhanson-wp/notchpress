@@ -49,7 +49,7 @@ It works with any WordPress site, and it only shows what your site supports.
 
 **System requirements:**
 
-- macOS **14 Sonoma** or later (it also runs on Macs without a notch, hanging from the top of the screen)
+- macOS **14 Sonoma** or later. It also runs on Macs and displays without a notch: it draws a small notch at the top of the screen, waits out of sight at the top edge, or opens from the menu bar icon, your choice per display
 - A WordPress site, version 5.6 or later
 
 1. Download the `.dmg` from the [latest release](https://github.com/dhanson-wp/notchpress/releases/latest).
@@ -91,11 +91,33 @@ The download connects to your site by its address, which works with any WordPres
 | Save a draft to your site | Command-S |
 | Close | Escape |
 
-You can change the first two in Settings.
+You can change the first two in **Settings > Shortcuts**. **Settings > Notch and displays** picks which displays NotchPress shows on and how.
 
 ## Roadmap
 
-Notarized releases, a Homebrew cask, a Share menu extension, and more are on the way. See [ROADMAP.md](ROADMAP.md) for what's done and what's next.
+- [x] Notch composer with hover, hotkey, and drag to open
+- [x] Every post format
+- [x] Categories, tags, and custom taxonomies
+- [x] Scheduling, drafts, and private posts
+- [x] Image, video, and audio uploads with alt text
+- [x] VideoPress uploads on sites that have it
+- [x] Media library: pick existing media, or upload without making a post
+- [x] Several galleries in one post
+- [x] Jetpack Social, newsletter, SEO, and ActivityPub options
+- [x] Clipboard tray and grab current tab
+- [x] Reopen and edit recent posts
+- [x] Bring your own AI, plus a built-in MCP server
+- [x] `notchpress://` links for Raycast, Alfred, and screenshot tools
+- [x] A download: universal `.dmg` on GitHub releases
+- [x] Every display: the notch opens on whichever display you're using
+- [x] Follow a blog: in your WordPress.com Reader, and on the fediverse from your own site
+- [ ] Notarized releases with auto-update
+- [ ] Homebrew cask
+- [ ] Share menu extension
+- [ ] Shortcuts actions
+- [ ] Custom post types
+
+See [ROADMAP.md](ROADMAP.md) for more on what's done and what's next.
 
 ## Building from source
 

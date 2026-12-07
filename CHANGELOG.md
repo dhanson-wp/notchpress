@@ -13,6 +13,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a blog has more than one fediverse account (the blog itself and its authors), you pick which one to follow.
 - The Follow button lights up when your clipboard or the browser tab in front holds a link.
 
+## [0.3.0] - 2026-12-07
+
+NotchPress follows you to every display now, and Settings has room to grow.
+
+### Added
+
+- NotchPress shows on every display, not just the one with the notch. It opens on whichever display your pointer is on, by hover, click, drag, or shortcut. To keep it on one display, choose that in **Settings > Notch and displays**.
+- On a display without a notch you pick how it shows: a small drawn notch at the top center, nothing at all (push the pointer against the top center to open it), from the menu bar icon only, or off.
+
+### Changed
+
+- Settings is a sidebar window now, with Sites, Writing, Capture, Fediverse, AI apps, Notch and displays, Shortcuts, and About. Your AI provider for the composer moved under **AI apps > Advanced**.
+- The menu bar icon is the NotchPress logo.
+- On a display without a notch, NotchPress now draws a small notch at the top center by default. It used to show nothing until you pushed the pointer against the top edge; choose "Hidden at the top edge" to keep that.
+
 ## [0.2.0] - 2026-12-07
 
 Dropping things onto the notch works now, and you can save a draft to your site without giving up the Publish button.
@@ -57,6 +72,7 @@ The first version you can download: a WordPress composer that drops down from yo
 - A built-in MCP server, so Claude, ChatGPT, Cursor, and other MCP apps can draft posts for you to review.
 - `notchpress://` links for Raycast, Alfred, Shortcuts, and screenshot tools.
 
-[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/dhanson-wp/notchpress/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/dhanson-wp/notchpress/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/dhanson-wp/notchpress/releases/tag/v0.1.0
