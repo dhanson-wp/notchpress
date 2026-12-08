@@ -23,4 +23,12 @@ import Testing
         #expect(keys == ["displayName", "id"])
         #expect(try JSONDecoder().decode([WPComAccountRecord].self, from: data) == [.init(id: "42", displayName: "Derek")])
     }
+
+    @Test func readsRecordsSavedBeforeAvatars() throws {
+        let old = Data(#"[{"id":"42","displayName":"Derek"}]"#.utf8)
+        #expect(try JSONDecoder().decode([WPComAccountRecord].self, from: old) == [.init(id: "42", displayName: "Derek")])
+        let withAvatar = WPComAccountRecord(id: "42", displayName: "Derek", avatarURL: URL(string: "https://gravatar.com/avatar/x"))
+        let data = try JSONEncoder().encode(withAvatar)
+        #expect(try JSONDecoder().decode(WPComAccountRecord.self, from: data) == withAvatar)
+    }
 }
