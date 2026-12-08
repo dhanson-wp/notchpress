@@ -27,9 +27,11 @@ The full contract is in [docs/wpcom-oauth.md](../../docs/wpcom-oauth.md#broker-c
 2. **Deploy.** The service runs as [Spacefast](https://spacefast.com) Worker routes in the `notchpress` Space, next to the NotchPress landing page. `functions/callback.js`, `functions/exchange.js` and `functions/health.js` claim only those three paths; every other path is the Space's static files. The landing page is `index.html` plus the `assets/` folder (icon, screenshots, demo videos). The blog is `blog/` (generated, see below). Publish those with the three `functions/` files and `src/broker.js`, and leave `README.md`, `package.json`, `test/` and `blog-src/` out, since anything published is served.
 
    ```bash
-   cd services/auth
-   sf publish
+   zsh tools/publish-site.sh preview      # a preview version, live site untouched
+   zsh tools/publish-site.sh production   # live, then checks /health, /callback and the blog
    ```
+
+   The script stages exactly the files above, refuses to publish if any sign-in file is missing, and checks the live routes afterwards. Use it rather than `sf publish` in this folder, which would also publish the files that must stay out.
 
    Then add two Space Variables in the Space's settings: `WPCOM_CLIENT_ID`, and `WPCOM_CLIENT_SECRET` marked secret. The secret never goes in this repo.
 
