@@ -11,6 +11,8 @@ enum Route: Equatable {
     case clipboard
     /// The site's media library: pick something already uploaded, or upload without making a post.
     case library
+    /// Follow a blog: in the Reader and on the fediverse.
+    case follow
     case welcome
 }
 
@@ -83,6 +85,11 @@ final class AppStore {
     var libraryUploads: [LibraryUpload] = []
     @ObservationIgnored var libraryPage = 1
     @ObservationIgnored var libraryTask: Task<Void, Never>?
+    /// WordPress.com accounts signed in to, whether or not any of their sites were added.
+    var wpcomAccounts: [WPComAccountRecord] = []
+    /// The Follow card's state.
+    let follow = FollowModel()
+
     /// The gallery new images join. A post can hold several.
     var activeGallery = 0
 
@@ -110,6 +117,7 @@ final class AppStore {
         self.persistence = persistence
         sites = persistence.loadSites()
         drafts = persistence.loadDrafts()
+        wpcomAccounts = persistence.loadWPComAccounts()
         draft = Draft(format: settings.defaultFormat)
         if settings.selectedSiteID == nil || !sites.contains(where: { $0.id == settings.selectedSiteID }) {
             settings.selectedSiteID = sites.first?.id

@@ -34,6 +34,9 @@ enum Motion {
     /// List rows arriving one after another, the first time a list appears. Capped at five steps.
     static func stagger(_ index: Int) -> Animation { ease(0.35).delay(reduce ? 0 : Double(min(index, 5)) * 0.04) }
 
+    /// The glint that crosses a placeholder while something loads. The one animation that repeats.
+    static var shimmer: Animation { .linear(duration: 1.3).repeatForever(autoreverses: false) }
+
     /// How long the pointer must rest on the notch before it opens.
     static let hoverDwell: TimeInterval = 0.28
     /// How long the pointer can be away before a hover-opened notch closes.

@@ -18,10 +18,12 @@ let package = Package(
         .target(name: "NPContent", dependencies: ["NPCore"]),
         // Bring-your-own AI providers and the MCP server.
         .target(name: "NPAI", dependencies: ["NPCore"]),
+        // Finding a blog's fediverse accounts and following them. No UI.
+        .target(name: "NPFediverse", dependencies: ["NPCore"]),
         .executableTarget(
             name: "NotchPress",
             dependencies: [
-                "NPCore", "NPWordPress", "NPAuth", "NPContent", "NPAI",
+                "NPCore", "NPWordPress", "NPAuth", "NPContent", "NPAI", "NPFediverse",
                 .product(name: "KeyboardShortcuts", package: "KeyboardShortcuts"),
             ],
             // App code runs on the main thread unless marked otherwise.
@@ -32,6 +34,7 @@ let package = Package(
         .testTarget(name: "NPAuthTests", dependencies: ["NPAuth"]),
         .testTarget(name: "NPContentTests", dependencies: ["NPContent"]),
         .testTarget(name: "NPAITests", dependencies: ["NPAI"]),
+        .testTarget(name: "NPFediverseTests", dependencies: ["NPFediverse"]),
         // Talks to a real WordPress site. Skipped unless NP_E2E_SITE is set; see the file header.
         .testTarget(name: "IntegrationTests", dependencies: ["NPCore", "NPWordPress", "NPAuth", "NPContent"]),
     ]

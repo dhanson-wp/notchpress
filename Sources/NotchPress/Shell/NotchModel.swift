@@ -36,6 +36,8 @@ final class NotchModel {
         case format(PostFormat)
         /// Upload to the media library without making a post.
         case library
+        /// Follow the blog a dragged link points at.
+        case follow
     }
     /// The drop target under the pointer while a drag is over the drop zone.
     var dropTarget: DropTarget?
@@ -70,6 +72,8 @@ struct DropChoices: Equatable {
     /// The format of the draft in progress, or nil when there is nothing in it yet.
     var current: PostFormat?
     var library: Bool
+    /// The host of a dragged web link. When set, the drop zone offers to post about it or follow it.
+    var followHost: String? = nil
 
     static let none = DropChoices(formats: [], current: nil, library: false)
 }

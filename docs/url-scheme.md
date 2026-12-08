@@ -60,6 +60,18 @@ notchpress://shot?site=example.com&media_id=1234&url=https%3A%2F%2Fexample.com%2
 
 You need either `media_id` and `url` together, or `path`. If you haven't uploaded anything, send just `path` and NotchPress uploads the file when the post is sent. A link with `media_id` but no `url`, or a relative path, is ignored.
 
+## Follow a blog: `follow`
+
+```
+notchpress://follow?url=https%3A%2F%2Fexample.com%2F2026%2F12%2Fa-post%2F
+```
+
+| Parameter | What it does |
+|---|---|
+| `url` | The blog's address, or any page or post on it. `http` or `https` only. |
+
+Opens the Follow card with what NotchPress found for that blog, such as its fediverse account and its feed. Nothing is followed until the person presses Follow. Without `url` (or with one NotchPress can't use), the card opens empty so they can paste an address.
+
 ## Bring NotchPress forward: `open`
 
 ```

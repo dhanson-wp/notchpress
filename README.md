@@ -110,11 +110,14 @@ You can change the first two in **Settings > Shortcuts**. **Settings > Notch and
 - [x] `notchpress://` links for Raycast, Alfred, and screenshot tools
 - [x] A download: universal `.dmg` on GitHub releases
 - [x] Every display: the notch opens on whichever display you're using
+- [x] Follow a blog: in your WordPress.com Reader, and on the fediverse from your own site
 - [ ] Notarized releases with auto-update
 - [ ] Homebrew cask
 - [ ] Share menu extension
 - [ ] Shortcuts actions
 - [ ] Custom post types
+
+See [ROADMAP.md](ROADMAP.md) for more on what's done and what's next.
 
 ## Building from source
 
