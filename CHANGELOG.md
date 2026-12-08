@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- After you sign in with WordPress.com, the list of sites to post to scrolls, so accounts with many sites can reach all of them. Sites you've already connected are marked and can't be added twice.
+
 ## [0.4.0] - 2026-12-08
 
 Follow a blog from the notch, in your WordPress.com Reader and on the fediverse.
