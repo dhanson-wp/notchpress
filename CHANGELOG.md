@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The NotchPress sign-in service (`services/auth`), a small web service that holds the WordPress.com app secret so downloaded copies of NotchPress can sign in to WordPress.com. After you approve the sign-in, your browser shows a "You can close this tab" page and hands you back to NotchPress.
+- Releases read the sign-in service's public settings from `tools/wpcom-public.json`.
+
 ### Changed
 
 - **Settings > Sites** shows which WordPress.com account you're signed in to, with its picture, and an "Add sites…" button that lists that account's sites without signing in again. "Sign in with WordPress.com…" only shows when you aren't signed in.
