@@ -1,0 +1,60 @@
+# NotchPress sign-in service
+
+NotchPress is open source, so the copies people download can't carry a WordPress.com app secret. This small service holds it and does the one step that needs it: trading a sign-in code for a token.
+
+It has no dependencies and no storage. It never logs or keeps codes, verifiers, or tokens.
+
+| Route | What it does |
+|---|---|
+| `GET /callback` | WordPress.com sends the browser here after sign-in. The page passes the code to `notchpress://oauth/callback` and says "You can close this tab". |
+| `POST /exchange` | NotchPress trades the code for a token. The service checks the PKCE verifier first, so a code caught by another app is useless. |
+| `GET /health` | `{"ok": true, "configured": true}` once the client ID and secret are set. |
+
+The full contract is in [docs/wpcom-oauth.md](../../docs/wpcom-oauth.md#broker-contract).
+
+## Settings
+
+| Variable | |
+|---|---|
+| `WPCOM_CLIENT_ID` | The WordPress.com app's client ID. Not secret. |
+| `WPCOM_CLIENT_SECRET` | The app's secret. Set it as a secret on your host, never in a file in this repo. |
+| `ALLOWED_REDIRECT_URIS` | Optional, comma-separated. Redirect URLs the service will exchange codes for. Defaults to its own `/callback`. |
+| `APP_CALLBACK_URL` | Optional. Where `/callback` sends the code. Defaults to `notchpress://oauth/callback`. |
+
+## Setting it up
+
+1. **Register a WordPress.com app** at <https://developer.wordpress.com/apps/>. Name it NotchPress, and set the redirect URL to `https://<where the service lives>/callback`. If you don't know the address yet, deploy first (step 2), then come back and fill it in.
+2. **Deploy.** For Cloudflare Workers, the config is in `wrangler.toml`:
+
+   ```bash
+   cd services/auth
+   # put the client ID in wrangler.toml under [vars], then:
+   npx wrangler login
+   npx wrangler secret put WPCOM_CLIENT_SECRET   # paste it when asked; it isn't echoed
+   npx wrangler deploy
+   ```
+
+   The service answers at `https://notchpress-auth.<your-subdomain>.workers.dev` until you add a custom domain.
+
+   Anywhere else that runs Node 18+ behind HTTPS works too: `node src/node.js` with the variables above, plus `PORT`, and `PUBLIC_ORIGIN` when a proxy sits in front.
+3. **Check it:** `curl https://<service>/health` should say `"configured": true`.
+4. **Point releases at it.** Fill in `tools/wpcom-public.json` in the repo and commit it. These values are public; the secret is not among them.
+
+   ```json
+   {
+     "WPCOM_CLIENT_ID": "12345",
+     "WPCOM_REDIRECT_URI": "https://<service>/callback",
+     "WPCOM_BROKER_URL": "https://<service>"
+   }
+   ```
+
+   The next `tools/release.sh` builds a NotchPress that signs in through the service. To try it before a release, put the same three values in `Secrets.local.json` (leave `WPCOM_CLIENT_SECRET` empty) and run `./build.sh --open`.
+
+## Tests
+
+```bash
+cd services/auth
+npm test
+```
+
+Node's built-in test runner, no install needed.

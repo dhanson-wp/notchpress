@@ -155,6 +155,8 @@ Connecting by site address needs no setup. Signing in with a WordPress.com accou
 }
 ```
 
+Downloaded copies sign in through the NotchPress sign-in service instead, which keeps the secret on a server. If you'd rather run your own, it's in [services/auth](services/auth/README.md).
+
 [docs/wpcom-oauth.md](docs/wpcom-oauth.md) has the details.
 
 ## Docs

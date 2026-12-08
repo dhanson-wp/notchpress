@@ -13,6 +13,8 @@ Thanks for looking. NotchPress is a Swift package with a script that wraps the b
 | `NPAI` | AI providers, composer actions, the MCP server. |
 | `NotchPress` | The app: notch panel (`Shell/`), state (`Store/`), views (`Composer/`), wiring (`Services/`). |
 
+Outside the Swift package, `services/auth` is the WordPress.com sign-in service downloaded builds use (JavaScript, `npm test` there).
+
 The library targets have no UI and are covered by tests with stubbed networking. Keep new logic there when you can.
 
 ## Build and test

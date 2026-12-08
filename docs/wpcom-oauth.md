@@ -77,7 +77,21 @@ Content-Type: application/json
 
 On failure, any non-2xx status with `{"error": "<code>"}`. The app shows `access_denied` as "sign-in was cancelled" and anything else as a failed sign-in with the code in parentheses.
 
-A broker is a dozen lines on any serverless platform. Serve it over HTTPS only.
+Serve a broker over HTTPS only.
+
+### The NotchPress sign-in service
+
+`services/auth` is the broker the downloadable builds use. It's a single dependency-free file written against the web-standard `Request`/`Response` API, so it runs on Cloudflare Workers (config included), Deno, Bun, or Node 18+. Its [README](../services/auth/README.md) covers setup and deploying.
+
+Besides `POST /exchange`, it serves `GET /callback`, which is what downloadable builds register as their redirect URL:
+
+1. WordPress.com sends the browser to `https://<service>/callback?code=…&state=…`.
+2. The page passes `code` and `state` (or `error`) on to `notchpress://oauth/callback`, which brings NotchPress forward, then tells the person they can close the tab. An "Open NotchPress" button covers browsers that ask first or block the automatic hand-off.
+3. NotchPress checks the state and calls `/exchange` with `redirect_uri` set to that same `https://<service>/callback`.
+
+An `https` redirect also sidesteps the open question of whether the WordPress.com app form accepts a custom scheme. Nothing in the app changes for it: any redirect that isn't loopback waits for `notchpress://oauth/callback`.
+
+Release builds get the service's public values (client ID, redirect URL, service URL) from `tools/wpcom-public.json`. The client secret lives only in the service.
 
 ### After sign-in
 

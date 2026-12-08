@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The NotchPress sign-in service (`services/auth`), a small web service that holds the WordPress.com app secret so downloaded copies of NotchPress can sign in to WordPress.com. After you approve the sign-in, your browser shows a "You can close this tab" page and hands you back to NotchPress.
+- Releases read the sign-in service's public settings from `tools/wpcom-public.json`.
+
 ## [0.4.0] - 2026-12-08
 
 Follow a blog from the notch, in your WordPress.com Reader and on the fediverse.
