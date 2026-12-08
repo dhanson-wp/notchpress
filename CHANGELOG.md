@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The "Choose the sites to post to" list after WordPress.com sign-in now scrolls and fills the Settings window, so accounts with many sites can reach all of them. Sites already in NotchPress are marked in the list.
+
 ## [0.4.0] - 2026-12-08
 
 Follow a blog from the notch, in your WordPress.com Reader and on the fediverse.
