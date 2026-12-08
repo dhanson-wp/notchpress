@@ -88,7 +88,7 @@ final class AppStore {
     /// WordPress.com accounts signed in to, whether or not any of their sites were added.
     var wpcomAccounts: [WPComAccountRecord] = []
     /// The Follow card's state.
-    let follow = FollowModel()
+    let follow: FollowModel
 
     /// The gallery new images join. A post can hold several.
     var activeGallery = 0
@@ -115,6 +115,7 @@ final class AppStore {
     init(settings: AppSettings = AppSettings(), persistence: Persistence = Persistence()) {
         self.settings = settings
         self.persistence = persistence
+        follow = FollowModel(defaults: settings.defaults)
         sites = persistence.loadSites()
         drafts = persistence.loadDrafts()
         wpcomAccounts = persistence.loadWPComAccounts()

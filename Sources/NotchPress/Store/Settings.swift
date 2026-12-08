@@ -4,7 +4,8 @@ import NPCore
 /// Preferences kept in UserDefaults. Secrets never go here.
 @Observable
 final class AppSettings {
-    private let defaults: UserDefaults
+    /// Also where the Follow card keeps its emails choice.
+    let defaults: UserDefaults
 
     var hoverOpens: Bool { didSet { defaults.set(hoverOpens, forKey: "hoverOpens") } }
     var clipboardTray: Bool { didSet { defaults.set(clipboardTray, forKey: "clipboardTray") } }

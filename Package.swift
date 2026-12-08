@@ -35,6 +35,8 @@ let package = Package(
         .testTarget(name: "NPContentTests", dependencies: ["NPContent"]),
         .testTarget(name: "NPAITests", dependencies: ["NPAI"]),
         .testTarget(name: "NPFediverseTests", dependencies: ["NPFediverse"]),
+        // App-level models that live in the executable target.
+        .testTarget(name: "NotchPressTests", dependencies: ["NotchPress"]),
         // Talks to a real WordPress site. Skipped unless NP_E2E_SITE is set; see the file header.
         .testTarget(name: "IntegrationTests", dependencies: ["NPCore", "NPWordPress", "NPAuth", "NPContent"]),
     ]
