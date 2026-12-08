@@ -17,7 +17,7 @@
 #
 # The release build never includes a WordPress.com app secret: Secrets.local.json and the
 # WPCOM_* variables are ignored here. WordPress.com sign-in in downloaded copies goes through the
-# NotchPress sign-in service (services/auth) instead. Its public values, the client ID, redirect
+# NotchPress sign-in service (github.com/dhanson-wp/notchpress-site) instead. Its public values, the client ID, redirect
 # URL and service URL, come from tools/wpcom-public.json. With any of them empty, the release has
 # no WordPress.com sign-in, only Application Passwords.
 set -euo pipefail
