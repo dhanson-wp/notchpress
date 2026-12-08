@@ -15,8 +15,11 @@
 #                   It asks for your Apple ID, team ID, and an app-specific password, and keeps
 #                   them in your keychain. Nothing secret goes in this repo.
 #
-# The release build never includes WordPress.com app secrets: Secrets.local.json and the
-# WPCOM_* variables are ignored here.
+# The release build never includes a WordPress.com app secret: Secrets.local.json and the
+# WPCOM_* variables are ignored here. WordPress.com sign-in in downloaded copies goes through the
+# NotchPress sign-in service (services/auth) instead. Its public values, the client ID, redirect
+# URL and service URL, come from tools/wpcom-public.json. With any of them empty, the release has
+# no WordPress.com sign-in, only Application Passwords.
 set -euo pipefail
 here=${0:A:h:h}
 name="NotchPress"
@@ -37,8 +40,23 @@ src="$dist/src"
 mkdir -p "$src"
 git -C "$here" archive HEAD | tar -x -C "$src"
 
+public_config="$src/tools/wpcom-public.json"
+wpcom=()
+if [[ -f "$public_config" ]]; then
+  if /usr/bin/plutil -extract WPCOM_CLIENT_SECRET raw -o - "$public_config" >/dev/null 2>&1; then
+    echo "tools/wpcom-public.json must not hold a client secret"; exit 1
+  fi
+  pub() { /usr/bin/plutil -extract "$1" raw -o - "$public_config" 2>/dev/null || true; }
+  client_id=$(pub WPCOM_CLIENT_ID) redirect=$(pub WPCOM_REDIRECT_URI) broker=$(pub WPCOM_BROKER_URL)
+  if [[ -n "$client_id" && -n "$redirect" && "$broker" == https://* ]]; then
+    wpcom=(WPCOM_CLIENT_ID="$client_id" WPCOM_REDIRECT_URI="$redirect" WPCOM_BROKER_URL="$broker")
+  fi
+fi
+wpcom_signin="no"
+(( ${#wpcom} )) && wpcom_signin="via ${broker}"
+
 env -u WPCOM_CLIENT_ID -u WPCOM_CLIENT_SECRET -u WPCOM_REDIRECT_URI -u WPCOM_BROKER_URL \
-  NP_SCRATCH="$HOME/Library/Developer/$name/release-build" NP_APP_PATH="$app" NP_UNIVERSAL=1 NP_FRESH=1 NP_VERSION="$version" SIGN_IDENTITY="$identity" \
+  $wpcom NP_SCRATCH="$HOME/Library/Developer/$name/release-build" NP_APP_PATH="$app" NP_UNIVERSAL=1 NP_FRESH=1 NP_VERSION="$version" SIGN_IDENTITY="$identity" \
   "$src/build.sh"
 rm -rf "$src"
 
@@ -69,5 +87,6 @@ echo
 echo "version    $version"
 echo "signed     $identity"
 echo "notarized  $notarized"
+echo "wp.com     $wpcom_signin"
 cat "$dist/$name-$version.sha256"
 echo "files in   $dist"

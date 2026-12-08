@@ -116,6 +116,29 @@ extension AppStore {
         }
     }
 
+    /// Lists the sites of an account NotchPress is already signed in to, without a trip to the browser.
+    /// Falls back to a fresh sign-in when the saved token can't be read or no longer works.
+    func addSitesFromWPCom(_ account: WPComAccountRecord) {
+        guard case .bearer(let token)? = try? services.credentials.load(for: account.credentialKey) else { connectWPCom(); return }
+        withAnimation(Motion.resize) { addSiteState = .working("Loading your WordPress.com sites…") }
+        Task {
+            do {
+                let wpcom = WPComAccount(token: token)
+                let me = try await wpcom.me()
+                let found = try await wpcom.sites(accountID: String(me.id))
+                wpcomAccounts = WPComAccountRecord.upserting(WPComAccountRecord(id: String(me.id), displayName: me.displayName, avatarURL: me.avatarURL), into: wpcomAccounts)
+                persistence.saveWPComAccounts(wpcomAccounts)
+                withAnimation(Motion.resize) {
+                    wpcomCandidates = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+                    addSiteState = .idle
+                }
+            } catch {
+                // Most likely the token was revoked on WordPress.com: signing in again replaces it.
+                connectWPCom()
+            }
+        }
+    }
+
     func finishWPComSignIn(callback: URL) {
         guard let pending = services.pendingOAuth else { return }
         services.pendingOAuth = nil
@@ -135,7 +158,7 @@ extension AppStore {
         let found = try await account.sites(accountID: String(me.id))
         try services.credentials.save(.bearer(token: token), for: "wpcom:\(me.id)")
         // Remember the account itself, so the Reader can use it even if no site of it is added.
-        wpcomAccounts = WPComAccountRecord.upserting(WPComAccountRecord(id: String(me.id), displayName: me.displayName), into: wpcomAccounts)
+        wpcomAccounts = WPComAccountRecord.upserting(WPComAccountRecord(id: String(me.id), displayName: me.displayName, avatarURL: me.avatarURL), into: wpcomAccounts)
         persistence.saveWPComAccounts(wpcomAccounts)
         if follow.connecting {
             // Signed in from the Follow card: that was for the Reader, so skip the site list and go back.
@@ -150,18 +173,35 @@ extension AppStore {
         services.showSettings(.sites)
     }
 
+    /// The connected site a WordPress.com sign-in candidate is, by WordPress.com ID or by address.
+    func existingSite(matching candidate: Site) -> Site? {
+        sites.first { existing in
+            (existing.kind == .wpcom && existing.wpcomSiteID != nil && existing.wpcomSiteID == candidate.wpcomSiteID)
+                || existing.host.caseInsensitiveCompare(candidate.host) == .orderedSame
+        }
+    }
+
     /// Adds the WordPress.com sites the person ticked, reading what each supports.
     func addWPComSites(_ chosen: [Site]) {
         withAnimation(Motion.resize) { addSiteState = .working("Reading what \(chosen.count == 1 ? chosen[0].name : "\(chosen.count) sites") can do…") }
         Task {
             var last: Site?
             for var site in chosen {
-                if let existing = sites.first(where: { $0.kind == .wpcom && $0.wpcomSiteID == site.wpcomSiteID }) { site.id = existing.id }
+                // Reuse the existing entry, so a site connected with an application password switches over
+                // in place: its drafts and choices keep pointing at it, and no second copy appears.
+                let existing = existingSite(matching: site)
+                if let existing { site.id = existing.id }
                 if let client = try? services.client(for: site), let caps = try? await client.discoverCapabilities() {
                     site.capabilities = caps
                     site.capabilitiesUpdatedAt = Date()
                 }
                 upsert(site)
+                if let existing, existing.credentialKey != site.credentialKey,
+                   !sites.contains(where: { $0.credentialKey == existing.credentialKey }),
+                   !wpcomAccounts.contains(where: { $0.credentialKey == existing.credentialKey }) {
+                    // The application password isn't used any more; the site can revoke it in its own profile.
+                    try? services.credentials.delete(for: existing.credentialKey)
+                }
                 last = site
             }
             wpcomCandidates = []
