@@ -6,9 +6,11 @@ public struct WPComAccountRecord: Codable, Hashable, Sendable, Identifiable {
     /// The WordPress.com user id, as text.
     public var id: String
     public var displayName: String
+    /// The account's Gravatar, shown beside "Signed in as". Missing in records saved before 0.5.
+    public var avatarURL: URL?
 
-    public init(id: String, displayName: String) {
-        self.id = id; self.displayName = displayName
+    public init(id: String, displayName: String, avatarURL: URL? = nil) {
+        self.id = id; self.displayName = displayName; self.avatarURL = avatarURL
     }
 
     /// The Keychain name of this account's token. The same one its sites use.

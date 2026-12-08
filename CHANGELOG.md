@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Settings opens from the notch: a gear button in the header, a "Settings…" item in the site menu, and Command-comma while the notch is open. Before, the only way in was the menu bar icon, which macOS hides behind the notch when the menu bar is crowded. Settings now reopens on the pane you last used.
 
+### Changed
+
+- **Settings > Sites** shows which WordPress.com account you're signed in to, with its picture, and an "Add sites…" button that lists that account's sites without signing in again. "Sign in with WordPress.com…" only shows when you aren't signed in.
+- The list of WordPress.com sites shows each site's icon, has a search box when there are more than a few sites, and dims the ones already connected.
+
+### Fixed
+
+- After you sign in with WordPress.com, the list of sites to post to scrolls, so accounts with many sites can reach all of them. Sites already connected with WordPress.com are marked and can't be added twice. A site connected with an application password can be ticked to switch it to the WordPress.com sign-in, keeping its drafts and settings.
+
 ## [0.4.0] - 2026-12-08
 
 Follow a blog from the notch, in your WordPress.com Reader and on the fediverse.
