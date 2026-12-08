@@ -150,18 +150,35 @@ extension AppStore {
         services.showSettings(.sites)
     }
 
+    /// The connected site a WordPress.com sign-in candidate is, by WordPress.com ID or by address.
+    func existingSite(matching candidate: Site) -> Site? {
+        sites.first { existing in
+            (existing.kind == .wpcom && existing.wpcomSiteID != nil && existing.wpcomSiteID == candidate.wpcomSiteID)
+                || existing.host.caseInsensitiveCompare(candidate.host) == .orderedSame
+        }
+    }
+
     /// Adds the WordPress.com sites the person ticked, reading what each supports.
     func addWPComSites(_ chosen: [Site]) {
         withAnimation(Motion.resize) { addSiteState = .working("Reading what \(chosen.count == 1 ? chosen[0].name : "\(chosen.count) sites") can do…") }
         Task {
             var last: Site?
             for var site in chosen {
-                if let existing = sites.first(where: { $0.kind == .wpcom && $0.wpcomSiteID == site.wpcomSiteID }) { site.id = existing.id }
+                // Reuse the existing entry, so a site connected with an application password switches over
+                // in place: its drafts and choices keep pointing at it, and no second copy appears.
+                let existing = existingSite(matching: site)
+                if let existing { site.id = existing.id }
                 if let client = try? services.client(for: site), let caps = try? await client.discoverCapabilities() {
                     site.capabilities = caps
                     site.capabilitiesUpdatedAt = Date()
                 }
                 upsert(site)
+                if let existing, existing.credentialKey != site.credentialKey,
+                   !sites.contains(where: { $0.credentialKey == existing.credentialKey }),
+                   !wpcomAccounts.contains(where: { $0.credentialKey == existing.credentialKey }) {
+                    // The application password isn't used any more; the site can revoke it in its own profile.
+                    try? services.credentials.delete(for: existing.credentialKey)
+                }
                 last = site
             }
             wpcomCandidates = []

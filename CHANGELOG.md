@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- After you sign in with WordPress.com, the list of sites to post to scrolls, so accounts with many sites can reach all of them. Sites you've already connected are marked and can't be added twice.
+- After you sign in with WordPress.com, the list of sites to post to scrolls, so accounts with many sites can reach all of them. Sites already connected with WordPress.com are marked and can't be added twice. A site connected with an application password can be ticked to switch it to the WordPress.com sign-in, keeping its drafts and settings.
 
 ## [0.4.0] - 2026-12-08
 

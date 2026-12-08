@@ -88,25 +88,25 @@ struct SitesSettings: View {
         let shown = store.wpcomCandidates.filter { filter.isEmpty || $0.name.localizedCaseInsensitiveContains(filter) || $0.host.localizedCaseInsensitiveContains(filter) }
         Section("\(shown.count) of \(store.wpcomCandidates.count) sites") {
             ForEach(shown) { site in
-                let connected = isConnected(site)
+                let existing = store.existingSite(matching: site)
+                let signedIn = existing?.kind == .wpcom
                 Toggle(isOn: Binding { picked.contains(site.id) } set: { if $0 { picked.insert(site.id) } else { picked.remove(site.id) } }) {
                     VStack(alignment: .leading) {
                         Text(site.name)
-                        Text(connected ? "\(site.host) · Already connected" : site.host).font(.caption).foregroundStyle(.secondary)
+                        Text(caption(site, existing: existing)).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                .disabled(connected)
+                .disabled(signedIn)
             }
         }
     }
 
-    /// A site already in the list, by WordPress.com ID or by address, so signing in can't add a second copy
-    /// of a site that's connected with an application password.
-    private func isConnected(_ candidate: Site) -> Bool {
-        store.sites.contains { existing in
-            (existing.kind == .wpcom && existing.wpcomSiteID != nil && existing.wpcomSiteID == candidate.wpcomSiteID)
-                || existing.host.caseInsensitiveCompare(candidate.host) == .orderedSame
-        }
+    /// A site already connected with this sign-in can't be added again. One connected with an application
+    /// password can be ticked: adding it switches that same site over to the WordPress.com sign-in.
+    private func caption(_ site: Site, existing: Site?) -> String {
+        guard let existing else { return site.host }
+        if existing.kind == .wpcom { return "\(site.host) · Already connected" }
+        return "\(site.host) · Connected with an application password. Tick to switch it to this sign-in."
     }
 
     private func connect() {
