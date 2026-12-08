@@ -17,13 +17,17 @@ public struct FediverseActor: Sendable, Hashable, Identifiable {
     public var displayName: String?
     public var iconURL: URL?
     public var kind: Kind
+    /// False when the account's own address didn't answer as an account. Its site names it, but
+    /// another server asking for it gets a web page, so a follow will most likely fail.
+    public var resolves: Bool
 
     public var id: URL { url }
     /// The handle as people write it: `@user@host`.
     public var mention: String { "@" + handle }
 
-    public init(url: URL, handle: String, displayName: String? = nil, iconURL: URL? = nil, kind: Kind) {
+    public init(url: URL, handle: String, displayName: String? = nil, iconURL: URL? = nil, kind: Kind, resolves: Bool = true) {
         self.url = url; self.handle = handle; self.displayName = displayName; self.iconURL = iconURL; self.kind = kind
+        self.resolves = resolves
     }
 }
 
@@ -35,7 +39,7 @@ public struct BlogDiscovery: Sendable, Hashable {
     public var siteIconURL: URL?
     /// Kept even when no actor turns up, because the Reader follows feeds.
     public var feedURL: URL?
-    /// The blog actor first, then authors.
+    /// Accounts that answer at their own address first (the blog, then authors), then any that don't.
     public var actors: [FediverseActor]
 
     public init(siteURL: URL, siteName: String? = nil, siteIconURL: URL? = nil, feedURL: URL? = nil, actors: [FediverseActor] = []) {

@@ -134,9 +134,12 @@ final class DiscoveryRun {
         actors.append(actor)
     }
 
-    /// The blog actor first, then authors, each in the order found.
+    /// Accounts that can really be followed first: the blog actor, then authors, each in the order
+    /// found. Accounts whose own address didn't answer come last, so they're never the default.
     var sorted: [FediverseActor] {
-        actors.filter { $0.kind == .blog } + actors.filter { $0.kind == .author }
+        let good = actors.filter(\.resolves), bad = actors.filter { !$0.resolves }
+        return good.filter { $0.kind == .blog } + good.filter { $0.kind == .author }
+            + bad.filter { $0.kind == .blog } + bad.filter { $0.kind == .author }
     }
 
     /// Builds an actor from its document.
@@ -177,8 +180,12 @@ final class DiscoveryRun {
         return any
     }
 
-    /// Fetches the actor a WebFinger reply points at. If that fetch gives nothing usable, the
-    /// WebFinger reply alone still names the actor and its handle.
+    /// Fetches the actor a WebFinger reply points at. True when the actor's own address answered.
+    ///
+    /// If it didn't, the WebFinger reply alone still names the account and its handle, so it is kept
+    /// but marked as not resolving, and the answer is false: the search goes on for an account
+    /// that can really be followed. (Seen on a live site: WebFinger pointed at an address that
+    /// served the home page to every ActivityPub request.)
     @discardableResult
     func actor(fromWebFinger reply: Reply, siteActor: Bool) async -> Bool {
         guard reply.ok, let link = Parsing.selfLink(inWebFinger: reply.data) else { return false }
@@ -190,8 +197,8 @@ final class DiscoveryRun {
         }
         guard let handle = Parsing.bareHandle(link.subject) else { return false }
         let isBlog = siteActor || Parsing.isWordPressBlogActor(link.actor)
-        add(FediverseActor(url: link.actor, handle: handle, kind: isBlog ? .blog : .author))
-        return true
+        add(FediverseActor(url: link.actor, handle: handle, kind: isBlog ? .blog : .author, resolves: false))
+        return false
     }
 
     /// WebFinger for `user@host`.
@@ -210,7 +217,10 @@ final class DiscoveryRun {
         for resource in [origin.absoluteString, "acct:\(host)@\(host)"] {
             guard let url = Parsing.webfingerURL(origin: origin, resource: resource),
                   let reply = await fetcher.get(url, .webfinger) else { continue }
+            let before = actors.count
             if await actor(fromWebFinger: reply, siteActor: true) { return true }
+            // Named but not answering: the other resource would only name the same account.
+            if actors.count > before { return false }
         }
         return false
     }

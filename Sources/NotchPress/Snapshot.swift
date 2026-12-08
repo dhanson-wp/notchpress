@@ -52,6 +52,7 @@ enum Snapshot {
             Scene(name: "follow-no-actor", format: .status, height: 300, follow: .noActor),
             Scene(name: "follow-no-reader", format: .status, height: 300, follow: .noReader),
             Scene(name: "follow-no-keys", format: .status, height: 300, follow: .noKeys),
+            Scene(name: "follow-not-answering", format: .status, height: 400, follow: .notAnswering),
             Scene(name: "follow-empty", format: .status, height: 240, follow: .empty),
             Scene(name: "follow-finding", format: .status, height: 300, follow: .finding),
             Scene(name: "follow-drop-zone", format: .status, height: 190, dropTarget: .follow, linkHost: "crixu.blog"),

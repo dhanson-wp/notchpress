@@ -153,7 +153,7 @@ Drop a URL (or paste one, or grab the current tab) and the notch opens a **Follo
 
 - The handle row is a menu when discovery found more than one author, or a blog actor and authors.
 - If no actor turns up, the fediverse row says "No fediverse account found" and unchecks itself; the Reader follow still works.
-- While the ActivityPub follow is a hand-off, its row reads "Opens your site's Following screen to confirm." After Follow, the Reader and Blogroll steps run in place, and the browser opens to your Following screen.
+- While the ActivityPub follow is a hand-off, its row reads "Opens your Following screen." After Follow, the Reader and Blogroll steps run in place, and the browser opens to your Following screen.
 - Each row gets its own check or error after Follow, so a partial success is obvious. A follow sent to a locked account shows "Requested" rather than "Following," since the plugin tracks pending follows.
 - Drag targets: dropping a URL on the notch's edge could offer "Post about this" or "Follow this blog," which keeps the current drop-to-compose behavior intact.
 

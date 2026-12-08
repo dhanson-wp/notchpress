@@ -132,6 +132,50 @@ private func hasNoRepeats(_ seen: [StubTransport.Seen]) -> Bool {
         #expect(result.actors.last?.displayName == "Ben")
     }
 
+    // MARK: An account whose own address doesn't answer
+
+    /// Made up, after a live site: WebFinger names the blog account at `/@site`, but that address
+    /// serves the home page to ActivityPub requests. One of its authors answers properly.
+    private func brokenBlogStub() -> StubTransport {
+        let home = #"<html><head><title>Broken Blog</title><link rel="alternate" type="application/rss+xml" href="https://broken.example/feed/"></head></html>"#
+        let stub = StubTransport()
+        stub.on("https://broken.example/", .html(home))
+        stub.on(finger("broken.example", "https://broken.example/"), .json(#"{"subject":"acct:broken.example@broken.example","links":[{"rel":"self","type":"application/activity+json","href":"https://broken.example/@broken.example"}]}"#, type: "application/jrd+json"))
+        stub.on("https://broken.example/@broken.example", .html(home))
+        stub.on("https://broken.example/feed/", .xml(#"<rss><channel><item><link>https://broken.example/a-post/</link></item></channel></rss>"#))
+        stub.on("https://broken.example/a-post/", accept: "activity+json", .json(#"{"type":"Note","id":"https://broken.example/?p=1","attributedTo":"https://broken.example/author/sam/"}"#))
+        stub.on("https://broken.example/author/sam/", accept: "activity+json", .json(#"{"type":"Person","id":"https://broken.example/author/sam/","preferredUsername":"sam","webfinger":"sam@broken.example","name":"Sam"}"#))
+        return stub
+    }
+
+    @Test func accountThatDoesNotAnswerIsKeptButNeverTheDefault() async throws {
+        let stub = brokenBlogStub()
+        let result = try await ActorDiscovery(transport: stub).discover("https://broken.example/")
+        // The search went on to the feed and found an author who can really be followed.
+        #expect(result.actors.map(\.handle) == ["sam@broken.example", "broken.example@broken.example"])
+        #expect(result.actors.map(\.resolves) == [true, false])
+        #expect(result.actors.map(\.kind) == [.author, .blog])
+        #expect(result.actors.last?.url.absoluteString == "https://broken.example/@broken.example")
+        #expect(result.feedURL?.absoluteString == "https://broken.example/feed/")
+        #expect(stub.requests.count <= ActorDiscovery.maxRequests)
+        #expect(hasNoRepeats(stub.requests))
+        // The second site WebFinger would only name the same account, so it isn't asked.
+        #expect(!stub.requests.contains { $0.url.contains("acct:broken.example@broken.example") })
+    }
+
+    @Test func handleWhoseAddressDoesNotAnswerIsMarked() async throws {
+        let stub = brokenBlogStub()
+        stub.on(finger("broken.example", "acct:broken.example@broken.example"), .json(#"{"subject":"acct:broken.example@broken.example","links":[{"rel":"self","type":"application/activity+json","href":"https://broken.example/@broken.example"}]}"#, type: "application/jrd+json"))
+        let result = try await ActorDiscovery(transport: stub).discover("@broken.example@broken.example")
+        #expect(result.actors.map(\.resolves) == [false])
+        #expect(result.actors.first?.handle == "broken.example@broken.example")
+    }
+
+    @Test func accountsThatAnswerAreMarkedResolving() async throws {
+        let result = try await ActorDiscovery(transport: crixuStub()).discover("crixu.blog")
+        #expect(result.actors.map(\.resolves) == [true])
+    }
+
     @Test func feedWithoutActorKeepsTheFeed() async throws {
         let stub = StubTransport()
         stub.on("https://quiet.example/", .html(Fixtures.feedOnlyHome))

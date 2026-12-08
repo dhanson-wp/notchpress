@@ -64,6 +64,8 @@ final class FollowModel {
     var actor: FediverseActor? { actors.first { $0.id == actorID } ?? actors.first }
 
     var fediverseOffered: Bool { fediverse != .unavailable }
+    /// A line for an account whose own address doesn't answer, so a failed follow isn't a surprise.
+    static let actorNotAnswering = "This account's address isn't answering, so the follow may fail. That's on the blog's side."
     var fediverseHint: String? { if case .available(let hint) = fediverse { hint } else { nil } }
     var willFollowFediverse: Bool { fediverseOffered && fediverseOn && actor != nil }
     var willFollowReader: Bool { readerAvailable && readerOn && readerURL != nil }
@@ -93,7 +95,8 @@ final class FollowModel {
         actorID = found.actors.first?.id
         self.fediverse = fediverse
         self.readerAvailable = readerAvailable
-        fediverseOn = !found.actors.isEmpty
+        // Ticked only when there's an account that can really be followed.
+        fediverseOn = found.actors.first?.resolves == true
         readerOn = true
         fediverseResult = nil; readerResult = nil; handedOff = false
         stage = .ready
@@ -128,7 +131,7 @@ final class FollowModel {
 
 extension FollowModel {
     enum Demo: String, CaseIterable {
-        case ready, menu, done, failed, noActor = "no-actor", empty, finding, noReader = "no-reader", noKeys = "no-keys"
+        case ready, menu, done, failed, noActor = "no-actor", empty, finding, noReader = "no-reader", noKeys = "no-keys", notAnswering = "not-answering"
     }
 
     func load(_ demo: Demo) {
@@ -166,6 +169,10 @@ extension FollowModel {
         case .noKeys:
             show(BlogDiscovery(siteURL: site, siteName: "Crixus Blog", feedURL: feed, actors: [author]), fediverse: .available(hint: nil), readerAvailable: false)
             canConnect = false
+        case .notAnswering:
+            let broken = FediverseActor(url: URL(string: "https://crixu.blog/@crixu.blog")!, handle: "crixu.blog@crixu.blog", kind: .blog, resolves: false)
+            show(BlogDiscovery(siteURL: site, siteName: "Crixus Blog", feedURL: feed, actors: [author, broken]), fediverse: .available(hint: nil), readerAvailable: true)
+            showsChoices = true
         case .noReader:
             show(BlogDiscovery(siteURL: site, siteName: "Crixus Blog", feedURL: feed, actors: [author]), fediverse: .available(hint: nil), readerAvailable: false)
         case .noActor:

@@ -150,7 +150,7 @@ struct FollowCardView: View {
                 if let result = self.model.fediverseResult {
                     resultLabel(result) { store.retryFediverseFollow() }
                 } else if self.model.actor != nil {
-                    Text(sent ? "Not followed" : "Opens your site's Following screen to confirm").font(Theme.caption).foregroundStyle(Theme.textTertiary).lineLimit(1)
+                    Text(sent ? "Not followed" : "Opens your Following screen").font(Theme.caption).foregroundStyle(Theme.textTertiary).lineLimit(1)
                 }
             }
             if self.model.showsChoices, self.model.actors.count > 1 {
@@ -159,7 +159,7 @@ struct FollowCardView: View {
                         HStack(spacing: 8) {
                             Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).opacity(choice.id == self.model.actor?.id ? 1 : 0)
                             Text(choice.mention).font(Theme.font(12.5, .medium))
-                            Text(choice.kind == .blog ? "Blog" : "Author").font(Theme.font(11.5)).foregroundStyle(Theme.textTertiary)
+                            Text(Self.kindLabel(choice)).font(Theme.font(11.5)).foregroundStyle(Theme.textTertiary)
                         }
                         .foregroundStyle(Theme.text)
                         .padding(.horizontal, 10).frame(height: 26)
@@ -168,6 +168,11 @@ struct FollowCardView: View {
                 .padding(.vertical, 4)
                 .background(Theme.fillHover, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .padding(.leading, 106)
+            }
+            if let actor = self.model.actor, !actor.resolves, !sent || self.model.handedOff {
+                Label(FollowModel.actorNotAnswering, systemImage: "exclamationmark.triangle").font(Theme.caption).foregroundStyle(Theme.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 26)
             }
             if let hint = self.model.fediverseHint, self.model.actor != nil, !sent || self.model.handedOff {
                 Label(hint, systemImage: "info.circle").font(Theme.caption).foregroundStyle(Theme.warning)
@@ -187,7 +192,7 @@ struct FollowCardView: View {
             Menu {
                 ForEach(model.actors) { choice in
                     Button { model.actorID = choice.id } label: {
-                        let title = "\(choice.mention)  (\(choice.kind == .blog ? "Blog" : "Author"))"
+                        let title = "\(choice.mention)  (\(Self.kindLabel(choice)))"
                         if choice.id == actor.id { Label(title, systemImage: "checkmark") } else { Text(title) }
                     }
                 }
@@ -208,10 +213,15 @@ struct FollowCardView: View {
             .fixedSize()
             .help("Choose which account to follow")
             .accessibilityLabel("Account to follow: \(actor.mention), \(actor.kind == .blog ? "blog" : "author"). Change account.")
-            Text(actor.kind == .blog ? "Blog" : "Author").font(Theme.caption).foregroundStyle(Theme.textTertiary)
+            Text(Self.kindLabel(actor)).font(Theme.caption).foregroundStyle(Theme.textTertiary)
         } else {
             Chip(text: actor.mention, tint: Theme.accentBright)
         }
+    }
+
+    /// Blog or Author, and a word when the account's own address doesn't answer.
+    private static func kindLabel(_ actor: FediverseActor) -> String {
+        (actor.kind == .blog ? "Blog" : "Author") + (actor.resolves ? "" : ", not answering")
     }
 
     private var readerRow: some View {
