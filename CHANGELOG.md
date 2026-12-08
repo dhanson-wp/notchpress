@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The Follow card now starts with new-post emails on, and remembers whichever you picked last.
+
 ## [0.4.0] - 2026-12-08
 
 Follow a blog from the notch, in your WordPress.com Reader and on the fediverse.

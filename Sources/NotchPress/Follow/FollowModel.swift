@@ -40,8 +40,9 @@ final class FollowModel {
     var actorID: FediverseActor.ID?
     var fediverseOn = true
     var readerOn = true
-    /// Whether the Reader should email new posts. Off unless asked for.
-    var emails = false
+    /// Whether the Reader should email new posts. On at first, then whatever was picked last,
+    /// kept across follows and launches.
+    var emails: Bool { didSet { defaults.set(emails, forKey: Self.emailsKey) } }
     /// Whether the active site can follow fediverse accounts.
     var fediverse: FollowAvailability = .unavailable
     /// True when a WordPress.com account is connected.
@@ -59,6 +60,14 @@ final class FollowModel {
     /// Snapshots only: list the account choices under the row, since a menu can't be drawn offscreen.
     var showsChoices = false
     @ObservationIgnored var task: Task<Void, Never>?
+    @ObservationIgnored private let defaults: UserDefaults
+    static let emailsKey = "followEmails"
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        defaults.register(defaults: [Self.emailsKey: true])
+        emails = defaults.bool(forKey: Self.emailsKey)
+    }
 
     var actors: [FediverseActor] { discovery?.actors ?? [] }
     var actor: FediverseActor? { actors.first { $0.id == actorID } ?? actors.first }
@@ -78,13 +87,13 @@ final class FollowModel {
     /// What the Reader is asked to follow: the feed when one was found, else the site.
     var readerURL: URL? { discovery?.feedURL ?? discovery?.siteURL }
 
-    /// Clears everything but the Follow button's hint.
+    /// Clears everything but the Follow button's hint and the remembered emails choice.
     func reset() {
         task?.cancel(); task = nil
         stage = .empty
         input = ""; findError = nil; clipboardURL = nil; tabURL = nil; tabBrowser = nil; findingHost = nil; sourceURL = nil
         discovery = nil; actorID = nil
-        fediverseOn = true; readerOn = true; emails = false
+        fediverseOn = true; readerOn = true
         fediverse = .unavailable; readerAvailable = false
         fediverseResult = nil; readerResult = nil; handedOff = false; connecting = false
     }
