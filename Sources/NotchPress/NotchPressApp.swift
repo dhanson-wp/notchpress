@@ -187,6 +187,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let main = NSMenu()
         let appItem = NSMenuItem()
         appItem.submenu = NSMenu()
+        // Makes Command-comma open Settings while the notch has focus.
+        appItem.submenu?.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
+        appItem.submenu?.addItem(.separator())
         appItem.submenu?.addItem(withTitle: "Quit NotchPress", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         main.addItem(appItem)
         let editItem = NSMenuItem()
@@ -207,7 +210,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func openNotch() { notch.open(.menu) }
     @objc private func newPost() { store.newDraft(); notch.open(.menu) }
     @objc private func grabTab() { store.grabTab() }
-    @objc private func openSettings() { showSettings(.sites) }
+    @objc private func openSettings() { showSettings(nil) }
 
     @objc private func newFromClipboard() {
         let pb = NSPasteboard.general
@@ -219,7 +222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notch.open(.command)
     }
 
-    func showSettings(_ tab: SettingsTab) {
+    func showSettings(_ tab: SettingsTab?) {
         if settingsWindow == nil {
             settingsWindow = SettingsWindowController(store: store) { [weak self] in self?.settingsChanged() }
         }

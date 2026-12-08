@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Settings opens from the notch: a gear button in the header, a "Settings…" item in the site menu, and Command-comma while the notch is open. Before, the only way in was the menu bar icon, which macOS hides behind the notch when the menu bar is crowded. Settings now reopens on the pane you last used.
+
 ## [0.4.0] - 2026-12-08
 
 Follow a blog from the notch, in your WordPress.com Reader and on the fediverse.

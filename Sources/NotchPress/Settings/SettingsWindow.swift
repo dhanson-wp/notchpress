@@ -49,8 +49,9 @@ final class SettingsWindowController {
         window.center()
     }
 
-    func show(_ tab: SettingsTab) {
-        selection.tab = tab
+    /// Shows the window on `tab`, or on the pane last shown when nil.
+    func show(_ tab: SettingsTab?) {
+        if let tab { selection.tab = tab }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
     }
