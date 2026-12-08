@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>NotchPress blog</title>
+  <subtitle>New releases, features, and tips for NotchPress.</subtitle>
+  <link href="https://notchpress.space.fast/blog/feed.xml" rel="self"/>
+  <link href="https://notchpress.space.fast/blog/"/>
+  <id>https://notchpress.space.fast/blog/</id>
+  <updated>2026-12-08T12:00:00Z</updated>
+  <author><name>Derek Hanson</name></author>
+  <icon>https://notchpress.space.fast/assets/favicon-64.png</icon>
+  <entry>
+    <title>NotchPress 0.5.0: follow blogs, and sign in with WordPress.com</title>
+    <link href="https://notchpress.space.fast/blog/follow-and-wordpress-com-sign-in/"/>
+    <id>https://notchpress.space.fast/blog/follow-and-wordpress-com-sign-in/</id>
+    <published>2026-12-08T12:00:00Z</published>
+    <updated>2026-12-08T12:00:00Z</updated>
+    <category term="Release"/>
+    <summary>Follow a blog in your WordPress.com Reader and on the fediverse by dropping its link on the notch. And the download can now sign in with WordPress.com.</summary>
+    <content type="html">&lt;p&gt;NotchPress started as a way to post. Versions 0.4.0 and 0.5.0 add the other half of blogging: following the people you read.&lt;/p&gt;
+&lt;h2 id=&quot;follow-a-blog-from-the-notch&quot;&gt;Follow a blog from the notch&lt;/h2&gt;
+&lt;p&gt;Drop a blog's link on the new &lt;strong&gt;Follow this blog&lt;/strong&gt; target, press the Follow button, or open a &lt;code&gt;notchpress://follow?url=…&lt;/code&gt; link. NotchPress finds the blog's fediverse account and its feed, and one press follows it in your WordPress.com Reader. It also opens your own site's Follow screen with the account filled in, so you can confirm the fediverse follow there.&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;When a blog has more than one fediverse account, like the blog itself and each of its authors, you pick which one to follow.&lt;/li&gt;&lt;li&gt;The Follow button lights up when your clipboard or the browser tab in front holds a link.&lt;/li&gt;&lt;li&gt;New-post emails start on, and NotchPress remembers whichever you picked last.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Settings › Fediverse&lt;/strong&gt; shows which WordPress.com account your Reader follows use, and whether your site can follow on the fediverse.&lt;/li&gt;&lt;/ul&gt;
+&lt;h2 id=&quot;sign-in-with-wordpress-com&quot;&gt;Sign in with WordPress.com&lt;/h2&gt;
+&lt;p&gt;Following in the Reader needs a WordPress.com sign-in, and until now only builds made with your own WordPress.com app keys could do that. NotchPress is open source, so the copy you download can't carry an app secret.&lt;/p&gt;
+&lt;p&gt;Version 0.5.0 fixes that with a small sign-in service that lives right here on notchpress.space.fast. It holds the secret and does the one step that needs it, trading your sign-in code for a token. It keeps nothing, and the code is &lt;a href=&quot;https://github.com/dhanson-wp/notchpress/tree/main/services/auth&quot;&gt;in the repo&lt;/a&gt; like everything else. After you approve the sign-in, your browser shows a &quot;You can close this tab&quot; page and hands you back to NotchPress.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Settings › Sites&lt;/strong&gt; now shows which WordPress.com account you're signed in to, with an &lt;strong&gt;Add sites…&lt;/strong&gt; button that lists that account's sites without signing in again. Sites you connected with an application password can be switched to the WordPress.com sign-in, keeping their drafts and settings.&lt;/p&gt;
+&lt;h2 id=&quot;settings-from-the-notch&quot;&gt;Settings from the notch&lt;/h2&gt;
+&lt;p&gt;Settings opens from the notch now: a gear in the header, a &lt;strong&gt;Settings…&lt;/strong&gt; item in the site menu, and &lt;kbd&gt;⌘&lt;/kbd&gt;&lt;kbd&gt;,&lt;/kbd&gt; while the notch is open. Before, the only way in was the menu bar icon, which macOS hides behind the notch when the menu bar is crowded.&lt;/p&gt;
+&lt;aside class=&quot;tip&quot;&gt;&lt;b&gt;Tip&lt;/b&gt;&lt;p&gt;Reading a blog you like? With its tab in front, open the notch and press Follow. NotchPress picks the link up from the browser, so there's nothing to copy.&lt;/p&gt;&lt;/aside&gt;
+&lt;p&gt;Download 0.5.0 from the &lt;a href=&quot;https://notchpress.space.fast/&quot;&gt;home page&lt;/a&gt;, or see everything that changed in the &lt;a href=&quot;https://github.com/dhanson-wp/notchpress/blob/main/CHANGELOG.md&quot;&gt;changelog&lt;/a&gt;.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>NotchPress 0.3.0: on every display, with a new Settings window</title>
+    <link href="https://notchpress.space.fast/blog/every-display-new-settings/"/>
+    <id>https://notchpress.space.fast/blog/every-display-new-settings/</id>
+    <published>2026-12-07T12:00:00Z</published>
+    <updated>2026-12-07T12:00:00Z</updated>
+    <category term="Release"/>
+    <summary>NotchPress follows your pointer to every display, Settings is a sidebar window with room to grow, and since 0.2.0 dropping things on the notch actually lands.</summary>
+    <content type="html">&lt;p&gt;Two releases went out the day after launch. Here’s what changed.&lt;/p&gt;
+&lt;h2 id=&quot;every-display-not-just-the-one-with-the-notch&quot;&gt;Every display, not just the one with the notch&lt;/h2&gt;
+&lt;p&gt;Plug your MacBook into an external display and NotchPress used to stay behind on the built-in screen. As of 0.3.0 it opens on whichever display your pointer is on, by hover, click, drag, or shortcut.&lt;/p&gt;
+&lt;p&gt;On a display without a notch, you choose how it shows up in &lt;strong&gt;Settings › Notch and displays&lt;/strong&gt;:&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;A small drawn notch at the top center (the default)&lt;/li&gt;&lt;li&gt;Nothing at all. Push the pointer against the top center to open it.&lt;/li&gt;&lt;li&gt;From the menu bar icon only&lt;/li&gt;&lt;li&gt;Off&lt;/li&gt;&lt;/ul&gt;
+&lt;p&gt;If you'd rather keep NotchPress on one display, you can pick that there too.&lt;/p&gt;
+&lt;h2 id=&quot;a-settings-window-with-room-to-grow&quot;&gt;A Settings window with room to grow&lt;/h2&gt;
+&lt;p&gt;Settings is now a sidebar window with panes for Sites, Writing, Capture, Fediverse, AI apps, Notch and displays, Shortcuts, and About. Your AI provider for the composer moved under &lt;strong&gt;AI apps › Advanced&lt;/strong&gt;. The menu bar icon is the NotchPress logo now.&lt;/p&gt;
+&lt;h2 id=&quot;from-0-2-0-drops-that-land-and-save-draft&quot;&gt;From 0.2.0: drops that land, and Save draft&lt;/h2&gt;
+&lt;p&gt;Dropping files, links or text onto the notch is the whole point, and in 0.1.0 the composer could open under the drag and lose the drop. Version 0.2.0 fixed that, along with dragging from Finder into a post that's already open, and clicks near the notch now reach the windows underneath.&lt;/p&gt;
+&lt;p&gt;0.2.0 also added:&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Pick the format by where you drop.&lt;/strong&gt; Drag toward the notch and the drop zone shows a tile for each format your site supports. Aim at Image, Link or Quote and that's the post you get.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Save draft,&lt;/strong&gt; beside Publish and Schedule, also on &lt;kbd&gt;⌘&lt;/kbd&gt;&lt;kbd&gt;S&lt;/kbd&gt;. It saves the post to your site as a draft so you can come back to it later.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;A second text box on quote posts,&lt;/strong&gt; under the citation, for what you want to say after the quote.&lt;/li&gt;&lt;/ul&gt;
+&lt;aside class=&quot;tip&quot;&gt;&lt;b&gt;Tip&lt;/b&gt;&lt;p&gt;Select some text in any app, then choose &lt;strong&gt;Services › Quote in NotchPress&lt;/strong&gt; from the app's menu (or the right-click menu). You get a quote post with the text filled in, ready for your take.&lt;/p&gt;&lt;/aside&gt;
+&lt;p&gt;The full list is in the &lt;a href=&quot;https://github.com/dhanson-wp/notchpress/blob/main/CHANGELOG.md&quot;&gt;changelog&lt;/a&gt;.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>Introducing NotchPress</title>
+    <link href="https://notchpress.space.fast/blog/introducing-notchpress/"/>
+    <id>https://notchpress.space.fast/blog/introducing-notchpress/</id>
+    <published>2026-12-06T12:00:00Z</published>
+    <updated>2026-12-06T12:00:00Z</updated>
+    <category term="Release"/>
+    <summary>The first version you can download. A WordPress composer drops down from your MacBook's notch, so a link, a status, or a photo takes seconds to post.</summary>
+    <content type="html">&lt;p&gt;Most of what people post is short. A link worth sharing, a one-line thought, a photo from the afternoon. Opening a browser tab, signing in, and waiting for the editor to load is a lot of ceremony for that.&lt;/p&gt;
+&lt;p&gt;NotchPress is a Mac app that puts a WordPress composer in the notch at the top of your MacBook's screen. Rest your pointer on the notch, press &lt;kbd&gt;⌃&lt;/kbd&gt;&lt;kbd&gt;⌥&lt;/kbd&gt;&lt;kbd&gt;N&lt;/kbd&gt;, or drag something onto it, and the composer drops down. Write, press &lt;kbd&gt;⌘&lt;/kbd&gt;&lt;kbd&gt;↩&lt;/kbd&gt;, and it's on your site.&lt;/p&gt;
+&lt;p&gt;Version 0.1.0 is out today, free and open source under the MIT license.&lt;/p&gt;
+&lt;figure class=&quot;pic&quot;&gt;&lt;img src=&quot;https://notchpress.space.fast/assets/status.jpg&quot; alt=&quot;The status composer open in the notch, with tags and a Publish button&quot; loading=&quot;lazy&quot;&gt;&lt;/figure&gt;
+&lt;h2 id=&quot;what-s-in-0-1-0&quot;&gt;What's in 0.1.0&lt;/h2&gt;
+&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Any WordPress site.&lt;/strong&gt; Type your site's address and approve NotchPress in your browser. It uses WordPress's own Application Passwords screen, so you never copy a password around. WordPress 5.6 or later.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Every post format.&lt;/strong&gt; Status, link, image, gallery, video, quote, aside, audio and standard. Each one shows only the fields it needs, and only the formats your site supports appear.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Real blocks.&lt;/strong&gt; Posts are written as block markup, so they open cleanly in the block editor later.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Publish your way.&lt;/strong&gt; Publish now, schedule for later, save a draft on your site, or publish privately.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Your categories and tags,&lt;/strong&gt; custom taxonomies included, picked from what's already on your site or added as you write.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Media.&lt;/strong&gt; Upload images, video and audio with alt text, or pick from your media library without leaving the notch. Video goes to VideoPress on sites that have it.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Jetpack.&lt;/strong&gt; Social sharing, newsletter, SEO and ActivityPub options show up on sites that have them.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Capture from anywhere.&lt;/strong&gt; Paste, pick from your recent clipboard, grab the browser tab in front, or choose &quot;Quote in NotchPress&quot; from the Services menu in any app.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Drafts are safe.&lt;/strong&gt; Everything saves on your Mac first. If your site can't be reached, the post waits and tries again.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Bring your own AI&lt;/strong&gt; for title ideas, tags, alt text and proofreading, with your own API key, a local model, or Apple's on-device model. And a built-in MCP server lets Claude, ChatGPT, Cursor and other AI apps draft posts for you to review. Nothing an AI writes is published until you click.&lt;/li&gt;&lt;/ul&gt;
+&lt;h2 id=&quot;installing-it&quot;&gt;Installing it&lt;/h2&gt;
+&lt;p&gt;Download the .dmg, open it, and drag NotchPress into Applications. NotchPress isn't notarized by Apple yet, so macOS stops it the first time you open it. Click &lt;strong&gt;Done&lt;/strong&gt;, then go to &lt;strong&gt;System Settings › Privacy &amp; Security&lt;/strong&gt; and click &lt;strong&gt;Open Anyway&lt;/strong&gt;. You only do that once. The &lt;a href=&quot;https://notchpress.space.fast/#install&quot;&gt;install steps&lt;/a&gt; on the home page walk through it.&lt;/p&gt;
+&lt;p&gt;NotchPress runs on macOS 14 or later, on Apple silicon and Intel. On a Mac without a notch it hangs from the top of the screen.&lt;/p&gt;
+&lt;aside class=&quot;tip&quot;&gt;&lt;b&gt;Tip&lt;/b&gt;&lt;p&gt;Press &lt;kbd&gt;⌃&lt;/kbd&gt;&lt;kbd&gt;⌥&lt;/kbd&gt;&lt;kbd&gt;L&lt;/kbd&gt; while you're reading something in your browser. NotchPress grabs the tab in front, fetches its title and preview card, and hands you a link post ready to publish.&lt;/p&gt;&lt;/aside&gt;
+&lt;p&gt;The code is on &lt;a href=&quot;https://github.com/dhanson-wp/notchpress&quot;&gt;GitHub&lt;/a&gt;. If something breaks, &lt;a href=&quot;https://github.com/dhanson-wp/notchpress/issues&quot;&gt;open an issue&lt;/a&gt;.&lt;/p&gt;</content>
+  </entry>
+</feed>

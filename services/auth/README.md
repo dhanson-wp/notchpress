@@ -24,7 +24,7 @@ The full contract is in [docs/wpcom-oauth.md](../../docs/wpcom-oauth.md#broker-c
 ## Setting it up
 
 1. **Register a WordPress.com app** at <https://developer.wordpress.com/apps/>. Name it NotchPress, and set the redirect URL to `https://<where the service lives>/callback`. If you don't know the address yet, deploy first (step 2), then come back and fill it in.
-2. **Deploy.** The service runs as [Spacefast](https://spacefast.com) Worker routes in the `notchpress` Space, next to the NotchPress landing page. `functions/callback.js`, `functions/exchange.js` and `functions/health.js` claim only those three paths; every other path is the Space's static files. The landing page is `index.html` plus the `assets/` folder (icon, screenshots, demo videos). Publish those with the three `functions/` files and `src/broker.js`, and leave `README.md`, `package.json` and `test/` out, since anything published is served.
+2. **Deploy.** The service runs as [Spacefast](https://spacefast.com) Worker routes in the `notchpress` Space, next to the NotchPress landing page. `functions/callback.js`, `functions/exchange.js` and `functions/health.js` claim only those three paths; every other path is the Space's static files. The landing page is `index.html` plus the `assets/` folder (icon, screenshots, demo videos). The blog is `blog/` (generated, see below). Publish those with the three `functions/` files and `src/broker.js`, and leave `README.md`, `package.json`, `test/` and `blog-src/` out, since anything published is served.
 
    ```bash
    cd services/auth
@@ -46,6 +46,24 @@ The full contract is in [docs/wpcom-oauth.md](../../docs/wpcom-oauth.md#broker-c
    ```
 
    The next `tools/release.sh` builds a NotchPress that signs in through the service. To try it before a release, put the same three values in `Secrets.local.json` (leave `WPCOM_CLIENT_SECRET` empty) and run `./build.sh --open`.
+
+## Blog
+
+Posts live in `blog-src/posts/` as Markdown, named `YYYY-MM-DD-slug.md`, with front matter:
+
+```markdown
+---
+title: "NotchPress 0.6.0: something new"
+date: 2026-12-20
+tag: Release        # Release, Feature, or Tip
+version: 0.6.0      # optional
+summary: One or two sentences for the blog index, the home page, and the feed.
+---
+Body in Markdown. `{root}` links to the site root, e.g. `{root}assets/status.jpg`.
+> **Tip:** a line like this becomes a tip box.
+```
+
+Then run `node blog-src/build.mjs` from `services/auth`. It writes `blog/index.html`, `blog/<slug>/index.html` and the Atom feed `blog/feed.xml`, and refreshes the "From the blog" band on the home page with the three newest posts. Commit the output and publish the whole `blog/` folder with the rest. `--preview` makes links point at `index.html` files for viewing without a web server; don't commit or publish that build.
 
 ## Tests
 
