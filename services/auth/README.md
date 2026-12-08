@@ -24,19 +24,16 @@ The full contract is in [docs/wpcom-oauth.md](../../docs/wpcom-oauth.md#broker-c
 ## Setting it up
 
 1. **Register a WordPress.com app** at <https://developer.wordpress.com/apps/>. Name it NotchPress, and set the redirect URL to `https://<where the service lives>/callback`. If you don't know the address yet, deploy first (step 2), then come back and fill it in.
-2. **Deploy.** For Cloudflare Workers, the config is in `wrangler.toml`:
+2. **Deploy.** The service runs as a [Spacefast](https://spacefast.com) Worker: `handler.js` is the entry point.
 
    ```bash
    cd services/auth
-   # put the client ID in wrangler.toml under [vars], then:
-   npx wrangler login
-   npx wrangler secret put WPCOM_CLIENT_SECRET   # paste it when asked; it isn't echoed
-   npx wrangler deploy
+   sf publish
    ```
 
-   The service answers at `https://notchpress-auth.<your-subdomain>.workers.dev` until you add a custom domain.
+   Then add two Space Variables in the Space's settings: `WPCOM_CLIENT_ID`, and `WPCOM_CLIENT_SECRET` marked secret. The secret never goes in this repo.
 
-   Anywhere else that runs Node 18+ behind HTTPS works too: `node src/node.js` with the variables above, plus `PORT`, and `PUBLIC_ORIGIN` when a proxy sits in front.
+   To try it locally, or on any host that runs Node 18+ behind HTTPS: `node src/node.js` with the variables above, plus `PORT`, and `PUBLIC_ORIGIN` when a proxy sits in front.
 3. **Check it:** `curl https://<service>/health` should say `"configured": true`.
 4. **Point releases at it.** Fill in `tools/wpcom-public.json` in the repo and commit it. These values are public; the secret is not among them.
 

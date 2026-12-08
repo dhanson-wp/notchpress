@@ -5,11 +5,11 @@
   "description": "WordPress.com sign-in service for NotchPress builds that don't carry an app secret.",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "test": "node --test test/*.test.js",
-    "start": "node src/node.js",
-    "dev": "npx wrangler dev",
-    "deploy": "npx wrangler deploy"
+    "start": "node src/node.js"
   }
 }

@@ -81,7 +81,7 @@ Serve a broker over HTTPS only.
 
 ### The NotchPress sign-in service
 
-`services/auth` is the broker the downloadable builds use. It's a single dependency-free file written against the web-standard `Request`/`Response` API, so it runs on Cloudflare Workers (config included), Deno, Bun, or Node 18+. Its [README](../services/auth/README.md) covers setup and deploying.
+`services/auth` is the broker the downloadable builds use. It's a single dependency-free file written against the web-standard `Request`/`Response` API, so it runs as a Spacefast Worker (`handler.js`), or on Deno, Bun, or Node 18+. Its [README](../services/auth/README.md) covers setup and deploying.
 
 Besides `POST /exchange`, it serves `GET /callback`, which is what downloadable builds register as their redirect URL:
 

@@ -11,7 +11,7 @@
 //                    its secret. Contract: docs/wpcom-oauth.md.
 //
 // It's written against the web-standard Request/Response API with no dependencies, so the same
-// file runs on Cloudflare Workers, Deno, Bun, or Node 18+ (see src/node.js).
+// file runs on Spacefast Workers (handler.js), Deno, Bun, or Node 18+ (src/node.js).
 //
 // It never logs or stores codes, verifiers or tokens.
 
@@ -28,7 +28,7 @@ const CALLBACK_VALUE = /^[A-Za-z0-9\-._~]{1,512}$/;
 const ERROR_CODE = /^[a-z0-9_]{1,64}$/;
 
 /**
- * Reads the configuration from an environment object (Workers `env`, `process.env`, `Deno.env.toObject()`).
+ * Reads the configuration from an environment object (a Worker's `env`, `process.env`, `Deno.env.toObject()`).
  *
  * WPCOM_CLIENT_ID       The WordPress.com app's client ID. Required.
  * WPCOM_CLIENT_SECRET   The app's secret. Required. Set it as a secret, never in a config file.
