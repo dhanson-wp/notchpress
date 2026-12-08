@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Settings > Sites** shows which WordPress.com account you're signed in to, with its picture, and an "Add sites…" button that lists that account's sites without signing in again. "Sign in with WordPress.com…" only shows when you aren't signed in.
+- The list of WordPress.com sites shows each site's icon, has a search box when there are more than a few sites, and dims the ones already connected.
+
 ### Fixed
 
 - After you sign in with WordPress.com, the list of sites to post to scrolls, so accounts with many sites can reach all of them. Sites already connected with WordPress.com are marked and can't be added twice. A site connected with an application password can be ticked to switch it to the WordPress.com sign-in, keeping its drafts and settings.

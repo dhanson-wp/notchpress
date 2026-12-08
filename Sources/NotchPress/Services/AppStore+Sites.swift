@@ -116,6 +116,29 @@ extension AppStore {
         }
     }
 
+    /// Lists the sites of an account NotchPress is already signed in to, without a trip to the browser.
+    /// Falls back to a fresh sign-in when the saved token can't be read or no longer works.
+    func addSitesFromWPCom(_ account: WPComAccountRecord) {
+        guard case .bearer(let token)? = try? services.credentials.load(for: account.credentialKey) else { connectWPCom(); return }
+        withAnimation(Motion.resize) { addSiteState = .working("Loading your WordPress.com sites…") }
+        Task {
+            do {
+                let wpcom = WPComAccount(token: token)
+                let me = try await wpcom.me()
+                let found = try await wpcom.sites(accountID: String(me.id))
+                wpcomAccounts = WPComAccountRecord.upserting(WPComAccountRecord(id: String(me.id), displayName: me.displayName, avatarURL: me.avatarURL), into: wpcomAccounts)
+                persistence.saveWPComAccounts(wpcomAccounts)
+                withAnimation(Motion.resize) {
+                    wpcomCandidates = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+                    addSiteState = .idle
+                }
+            } catch {
+                // Most likely the token was revoked on WordPress.com: signing in again replaces it.
+                connectWPCom()
+            }
+        }
+    }
+
     func finishWPComSignIn(callback: URL) {
         guard let pending = services.pendingOAuth else { return }
         services.pendingOAuth = nil
@@ -135,7 +158,7 @@ extension AppStore {
         let found = try await account.sites(accountID: String(me.id))
         try services.credentials.save(.bearer(token: token), for: "wpcom:\(me.id)")
         // Remember the account itself, so the Reader can use it even if no site of it is added.
-        wpcomAccounts = WPComAccountRecord.upserting(WPComAccountRecord(id: String(me.id), displayName: me.displayName), into: wpcomAccounts)
+        wpcomAccounts = WPComAccountRecord.upserting(WPComAccountRecord(id: String(me.id), displayName: me.displayName, avatarURL: me.avatarURL), into: wpcomAccounts)
         persistence.saveWPComAccounts(wpcomAccounts)
         if follow.connecting {
             // Signed in from the Follow card: that was for the Reader, so skip the site list and go back.
