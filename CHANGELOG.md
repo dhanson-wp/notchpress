@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-08
+
+Sign in with WordPress.com in the downloaded app, and open Settings right from the notch.
+
 ### Added
 
+- The downloaded app can sign in with WordPress.com. Before, only builds made with your own WordPress.com app keys could, so following blogs in the WordPress.com Reader works in the download now too.
 - Settings opens from the notch: a gear button in the header, a "Settings…" item in the site menu, and Command-comma while the notch is open. Before, the only way in was the menu bar icon, which macOS hides behind the notch when the menu bar is crowded. Settings now reopens on the pane you last used.
 - The NotchPress sign-in service (`services/auth`), a small web service that holds the WordPress.com app secret so downloaded copies of NotchPress can sign in to WordPress.com. After you approve the sign-in, your browser shows a "You can close this tab" page and hands you back to NotchPress.
 - Releases read the sign-in service's public settings from `tools/wpcom-public.json`.
@@ -36,7 +41,7 @@ Follow a blog from the notch, in your WordPress.com Reader and on the fediverse.
 
 ### Known issues
 
-- Following in the WordPress.com Reader needs a WordPress.com sign-in, and the downloadable build can't sign in to WordPress.com yet. It works when you build NotchPress yourself with your own WordPress.com app keys. The fediverse follow works in every build.
+- Following in the WordPress.com Reader needs a WordPress.com sign-in, which the 0.4.0 download couldn't do. Fixed in 0.5.0.
 
 ## [0.3.0] - 2026-12-07
 
@@ -97,7 +102,8 @@ The first version you can download: a WordPress composer that drops down from yo
 - A built-in MCP server, so Claude, ChatGPT, Cursor, and other MCP apps can draft posts for you to review.
 - `notchpress://` links for Raycast, Alfred, Shortcuts, and screenshot tools.
 
-[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/dhanson-wp/notchpress/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/dhanson-wp/notchpress/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/dhanson-wp/notchpress/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/dhanson-wp/notchpress/compare/v0.1.0...v0.2.0
