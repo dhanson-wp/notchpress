@@ -7,12 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
+Follow a blog from the notch, in your WordPress.com Reader and on the fediverse.
+
 ### Added
 
 - Follow a blog from the notch. Drop a blog's link on the new "Follow this blog" target, press the Follow button, or open a `notchpress://follow?url=...` link, and NotchPress finds the blog's fediverse account and its feed. One press follows it in your WordPress.com Reader, with new-post emails off unless you ask for them, and opens your own site's Follow screen with the account filled in so you can confirm the fediverse follow there.
 - When a blog has more than one fediverse account (the blog itself and its authors), you pick which one to follow.
 - The Follow button lights up when your clipboard or the browser tab in front holds a link.
 - Settings has a Fediverse pane: the WordPress.com account your Reader follows use, and whether your site can follow on the fediverse.
+
+### Known issues
+
+- Following in the WordPress.com Reader needs a WordPress.com sign-in, and the downloadable build can't sign in to WordPress.com yet. It works when you build NotchPress yourself with your own WordPress.com app keys. The fediverse follow works in every build.
 
 ## [0.3.0] - 2026-12-07
 
@@ -73,7 +81,8 @@ The first version you can download: a WordPress composer that drops down from yo
 - A built-in MCP server, so Claude, ChatGPT, Cursor, and other MCP apps can draft posts for you to review.
 - `notchpress://` links for Raycast, Alfred, Shortcuts, and screenshot tools.
 
-[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/dhanson-wp/notchpress/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/dhanson-wp/notchpress/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/dhanson-wp/notchpress/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/dhanson-wp/notchpress/releases/tag/v0.1.0
