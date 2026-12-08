@@ -1,24 +1,337 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NotchPress</title>
-<meta name="description" content="Draft and publish WordPress posts from your MacBook's notch.">
+<meta name="description" content="NotchPress is a free, open source Mac app for drafting and publishing to any WordPress site from your MacBook's notch.">
+<meta property="og:title" content="NotchPress: WordPress, from your Mac's notch">
+<meta property="og:description" content="A free, open source Mac app for drafting and publishing to any WordPress site from your MacBook's notch.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://notchpress.space.fast/">
+<meta property="og:image" content="https://notchpress.space.fast/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<link rel="icon" type="image/png" href="assets/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <style>
-  :root { color-scheme: light dark; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; text-align: center; }
-  h1 { margin: 16px 0 4px; font-size: 32px; letter-spacing: -0.02em; }
-  p { margin: 0 0 20px; opacity: .7; }
-  a { display: inline-block; padding: 10px 20px; border-radius: 999px; background: #3D5BF0; color: #fff; text-decoration: none; font-weight: 500; }
+/* VOICE occasion: a product launch page, confident and quiet, like the app
+   IDEA the page is a Mac screen: the browser's top edge is the menu bar, and the NotchPress notch hangs from it
+   PICTURE the real promo film in a screen frame on the brand-blue "lines of writing" field from the feature clips
+   COLOUR brand blue #3858E9 field (gradient #4B6BFF to #2F49C9), notch black, white; paper white / night #0b0d14 below
+   TYPE the Mac's own San Francisco (system-ui), heavy for titles, regular for text, as in the app
+   LAYOUT laptop: title + buttons across the top, film full width beneath, then bands; phone: same order stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0d14);--ink:light-dark(#0d0f17,#eef0f8);--soft:light-dark(#4a4f63,#a6abc0);--line:light-dark(#e3e6f0,#23273a);--panel:light-dark(#f3f5fc,#141827);--blue:#3858E9;--blue-ink:light-dark(#2f49c9,#8fa2ff);--b1:#4B6BFF;--b2:#2F49C9}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+img,video{max-width:100%;display:block}
+a{color:var(--blue-ink)}
+.wrap{max-width:1180px;margin-inline:auto}
+.band{padding-block:clamp(48px,7vw,104px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.022em;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(40px,6.4vw,76px);font-weight:800}
+h2{font-size:clamp(32px,4vw,48px);font-weight:750}
+h3{font-size:20px;font-weight:650;letter-spacing:-.01em;line-height:1.25}
+p{margin:0}
+.lede{font-size:clamp(18px,1.7vw,21px);line-height:1.5;max-width:40em}
+
+/* hero: the blue field */
+.hero{position:relative;color:#fff;background:linear-gradient(160deg,var(--b1),var(--b2) 70%);padding-top:clamp(84px,10vw,128px);padding-bottom:0;overflow:hidden;isolation:isolate}
+.dashes{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:.5}
+.notch{position:absolute;left:50%;top:0;transform:translateX(-50%);width:200px;height:34px;background:#000;border-radius:0 0 18px 18px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;color:#fff;font-size:13px;font-weight:600;overflow:hidden;transition:width .55s cubic-bezier(.32,.72,0,1),height .55s cubic-bezier(.32,.72,0,1);z-index:2}
+.notch span{opacity:0;transition:opacity .25s;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.notch .dot{width:9px;height:9px;border-radius:50%;background:#34c759;box-shadow:0 0 10px #34c759}
+.notch.open{width:min(360px,86vw);height:40px}
+.notch.open span{opacity:1;transition-delay:.25s}
+.nav{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px max(5vw,16px);font-size:15px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.brand img{width:30px;height:30px;border-radius:7px}
+.nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0}
+.nav ul a{color:#fff;text-decoration:none;opacity:.88}
+.nav ul a:hover{opacity:1;text-decoration:underline;text-underline-offset:4px}
+.hero-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px 48px;align-items:end}
+.hero .lede{color:rgba(255,255,255,.9);margin-top:20px}
+.cta{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;font-weight:650;font-size:17px;text-decoration:none;white-space:nowrap;transition:transform .15s,background .15s}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible,.copy:focus-visible,.nav a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn.primary{background:#fff;color:#1d2f9a}
+.btn.primary:hover{background:#eef1ff}
+.btn.ghost{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+.btn.ghost:hover{background:rgba(255,255,255,.1)}
+.btn svg{width:20px;height:20px;flex:none}
+.meta{font-size:14px;color:rgba(255,255,255,.82)}
+.meta a{color:#fff}
+.screen{margin-top:clamp(40px,5vw,64px);border-radius:18px 18px 0 0;background:#000;padding:10px 10px 0;box-shadow:0 -1px 0 rgba(255,255,255,.25) inset,0 30px 80px rgba(10,20,80,.45)}
+.screen video{width:100%;aspect-ratio:16/9;border-radius:10px 10px 0 0;background:#0e1230 center/cover}
+
+/* sections */
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 48px;align-items:end;margin-bottom:clamp(32px,4vw,56px)}
+.head .lede{color:var(--soft)}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.shot{margin:0;background:var(--panel);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.shot img{width:100%;height:auto}
+.shot figcaption{padding:18px 22px 22px;color:var(--soft);font-size:16px}
+.shot figcaption b{color:var(--ink);display:block;font-size:18px;margin-bottom:2px}
+.shot.wide{grid-column:1/-1}
+.shot:not(.wide) img{aspect-ratio:16/10;object-fit:cover;object-position:top center}
+.capture{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:center}
+.capture video{width:100%;aspect-ratio:16/9;border-radius:18px;background:#2f49c9 center/cover}
+.ticks{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:14px}
+.ticks li{padding-left:30px;position:relative}
+.ticks li::before{content:"";position:absolute;left:0;top:.38em;width:18px;height:18px;border-radius:50%;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.4l2.6 2.6L13 6.6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.alt{background:var(--panel)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:36px 40px}
+.feat svg{width:28px;height:28px;color:var(--blue-ink);margin-bottom:12px}
+.feat p{color:var(--soft);margin-top:6px;font-size:16px}
+
+/* install */
+.install{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.steps{counter-reset:s;list-style:none;padding:0;margin:20px 0 0;display:grid;gap:16px}
+.steps li{counter-increment:s;padding-left:44px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-1px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;display:grid;place-items:center}
+.card{background:var(--panel);border-radius:18px;padding:clamp(22px,3vw,32px)}
+.card .lede{font-size:17px;color:var(--soft);margin-top:8px}
+.term{margin-top:18px;background:#0d0f17;color:#e8ebff;border-radius:12px;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px}
+.term code{font:14px/1.5 ui-monospace,"SF Mono",Menlo,monospace;overflow-x:auto;white-space:nowrap;flex:1;padding-block:8px}
+.copy{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:8px;background:#2a2f45;color:#fff;font:600 14px/1 -apple-system,system-ui,sans-serif;cursor:pointer}
+.copy:hover{background:#3a405c}
+.small{font-size:15px;color:var(--soft);margin-top:16px}
+kbd{font:600 .85em -apple-system,system-ui,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--bg)}
+
+/* closing */
+.close{color:#fff;background:linear-gradient(160deg,var(--b1),var(--b2) 70%);position:relative;overflow:hidden;isolation:isolate;text-align:left}
+.close-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px}
+.close-in .brandbig{display:flex;align-items:center;gap:22px}
+.close-in img{width:clamp(72px,9vw,104px);height:auto;border-radius:22%;box-shadow:0 14px 40px rgba(10,20,80,.4)}
+.close p{color:rgba(255,255,255,.88);margin-top:8px}
+footer{font-size:15px;color:var(--soft)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+footer ul{display:flex;flex-wrap:wrap;gap:8px 22px;list-style:none;margin:0;padding:0}
+footer a{color:var(--soft)}
+
+@media(max-width:860px){.hero-top,.head,.capture,.install{grid-template-columns:minmax(0,1fr)}.nav ul{gap:16px}}
+@media(max-width:600px){.shots{grid-template-columns:minmax(0,1fr)}.nav ul li.opt{display:none}.notch{width:120px;height:28px}.notch.open{height:34px}.nav{top:30px}.hero{padding-top:110px}.notch span+span{display:none}.notch.open{width:150px}.btn{flex:1 1 100%;justify-content:center}.btns{width:100%}.screen{padding:6px 6px 0;border-radius:12px 12px 0 0}}
+@media(prefers-reduced-motion:reduce){.notch,.notch span{transition:none}}
 </style>
 </head>
 <body>
+
+<header class="hero band" id="top">
+  <svg class="dashes" id="dashes" aria-hidden="true"></svg>
+  <div class="notch" id="notch" aria-hidden="true"><span><i class="dot"></i>Published</span><span>Just now</span></div>
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="#top"><img src="assets/icon-256.png" alt="" width="30" height="30">NotchPress</a>
+    <ul>
+      <li class="opt"><a href="#features">Features</a></li>
+      <li><a href="#install">Install</a></li>
+      <li><a href="https://github.com/dhanson-wp/notchpress">GitHub</a></li>
+    </ul>
+  </nav>
+  <div class="wrap">
+    <div class="hero-top">
+      <div>
+        <h1>WordPress, from your Mac's notch.</h1>
+        <p class="lede">Rest your pointer on the notch, or press a shortcut, and a composer drops down. Write a status, drop in a link or a photo, press <b>Command-Return</b>, and it's on your site.</p>
+      </div>
+      <div class="cta">
+        <div class="btns">
+          <a class="btn primary dl" href="https://github.com/dhanson-wp/notchpress/releases/download/v0.4.0/NotchPress-0.4.0.dmg">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0l-4-4m4 4l4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Download for Mac</a>
+          <a class="btn ghost" href="https://github.com/dhanson-wp/notchpress">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+            Source on GitHub</a>
+        </div>
+        <p class="meta"><span class="ver">Version 0.4.0</span> · Free and open source (MIT) · macOS 14 or later, Apple silicon and Intel</p>
+      </div>
+    </div>
+    <div class="screen">
+      <video src="assets/promo.mp4" poster="assets/promo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="NotchPress demo: a composer drops down from the notch, a status is written and published"></video>
+    </div>
+  </div>
+</header>
+
 <main>
-  <svg viewBox="0 0 108 108" width="96" height="96" aria-hidden="true"><defs><linearGradient id="g" x1="0.33" y1="0" x2="0.67" y2="1"><stop offset="0" stop-color="#4B6BFF"/><stop offset="1" stop-color="#2F49C9"/></linearGradient></defs><rect width="108" height="108" rx="26" fill="url(#g)"/><path d="M27 0h54v11a9 9 0 0 1-9 9H36a9 9 0 0 1-9-9z" fill="#000"/><rect x="24" y="46" width="60" height="7" rx="3.5" fill="#fff" fill-opacity=".95"/><rect x="24" y="62" width="40" height="7" rx="3.5" fill="#fff" fill-opacity=".6"/></svg>
-  <h1>NotchPress</h1>
-  <p>Draft and publish WordPress posts from your MacBook's notch.</p>
-  <a href="https://github.com/dhanson-wp/notchpress/releases/latest">Download for Mac</a>
+<section class="band" id="features">
+  <div class="wrap">
+    <div class="head">
+      <h2>Small posts deserve a small door.</h2>
+      <p class="lede">Most of what you post is short: a link, a thought, a photo. NotchPress skips the browser tab and the editor, and it works with any WordPress site, showing only what your site supports.</p>
+    </div>
+    <div class="shots">
+      <figure class="shot wide"><img src="assets/status.jpg" alt="The status composer open in the notch, with tags and a Publish button" width="1800" height="600" loading="lazy"><figcaption><b>A composer for every post format</b>Status, link, image, gallery, video, quote, aside, audio and standard posts each get the fields they need and nothing else.</figcaption></figure>
+      <figure class="shot"><img src="assets/link.jpg" alt="The link composer with a fetched preview card" width="1800" height="800" loading="lazy"><figcaption><b>Links fill themselves in</b>Paste or drop a URL and NotchPress fetches the title and preview card for you.</figcaption></figure>
+      <figure class="shot"><img src="assets/publish-options.jpg" alt="Publishing options: schedule, sticky, and Jetpack Social sharing" width="1800" height="1200" loading="lazy"><figcaption><b>Publish now, or later</b>Schedule a post, save a draft on your site, or publish privately. Jetpack Social and newsletter controls appear on sites that have them.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap capture">
+    <video src="assets/grab-tab.mp4" poster="assets/grab-tab-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Grabbing the current browser tab turns it into a link post"></video>
+    <div>
+      <h2>Capture from anywhere.</h2>
+      <ul class="ticks">
+        <li>Drag links, images, video or text onto the notch, and aim at the format you want.</li>
+        <li>Grab the browser tab in front with <kbd>⌃</kbd><kbd>⌥</kbd><kbd>L</kbd>, and it becomes a link post.</li>
+        <li>Paste, or pick from your recent clipboard.</li>
+        <li>Choose "Quote in NotchPress" from the Services menu in any app.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="head">
+      <h2>Everything a quick post needs.</h2>
+      <p class="lede">Built for people who post often, on WordPress.com, Jetpack, or a plain self-hosted site.</p>
+    </div>
+    <div class="grid" id="feats"></div>
+  </div>
+</section>
+
+<section class="band alt" id="install">
+  <div class="wrap install">
+    <div>
+      <h2>Install in a minute.</h2>
+      <ol class="steps">
+        <li>Download the <a class="dl" href="https://github.com/dhanson-wp/notchpress/releases/download/v0.4.0/NotchPress-0.4.0.dmg">.dmg</a> from the latest release.</li>
+        <li>Open it and drag NotchPress into your Applications folder.</li>
+        <li>Open NotchPress, then connect your site by typing its address. WordPress asks you to approve it, so you never copy a password around.</li>
+      </ol>
+      <p class="small">Needs macOS 14 Sonoma or later and WordPress 5.6 or later. Macs without a notch get a small drawn one, or the menu bar icon, your choice per display.</p>
+    </div>
+    <div class="card">
+      <h3>The first launch</h3>
+      <p class="lede">NotchPress isn't notarized by Apple yet, so macOS stops it the first time. You only do this once.</p>
+      <ol class="steps">
+        <li>Open NotchPress, then click <b>Done</b> on the warning.</li>
+        <li>In <b>System Settings</b>, go to <b>Privacy &amp; Security</b> and scroll down to <b>Security</b>.</li>
+        <li>Click <b>Open Anyway</b> next to the NotchPress message, and confirm.</li>
+      </ol>
+      <p class="small">On macOS 14 you can Control-click NotchPress in Applications and choose <b>Open</b> instead. Or run this in Terminal:</p>
+      <div class="term"><code id="cmd">xattr -dr com.apple.quarantine /Applications/NotchPress.app</code><button class="copy" id="copy" type="button">Copy</button></div>
+      <p class="small">Each release has SHA-256 checksums so you can check your download. <a class="sum" href="https://github.com/dhanson-wp/notchpress/releases/latest">Release notes and checksums</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="band close">
+  <svg class="dashes" id="dashes2" aria-hidden="true"></svg>
+  <div class="wrap close-in">
+    <div class="brandbig">
+      <img src="assets/icon-256.png" alt="NotchPress app icon" width="104" height="104" loading="lazy">
+      <div>
+        <h2>Free, and open source.</h2>
+        <p>MIT licensed. Read the code, build it yourself with one command, or help make it better.</p>
+      </div>
+    </div>
+    <div class="btns">
+      <a class="btn primary dl" href="https://github.com/dhanson-wp/notchpress/releases/download/v0.4.0/NotchPress-0.4.0.dmg">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0l-4-4m4 4l4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Download for Mac</a>
+      <a class="btn ghost" href="https://github.com/dhanson-wp/notchpress/blob/main/CONTRIBUTING.md">Contribute</a>
+    </div>
+  </div>
+</section>
 </main>
+
+<footer class="band" style="padding-block:28px">
+  <div class="wrap">
+    <span>Made by <a href="https://derekhanson.blog">Derek Hanson</a>. Not affiliated with Apple or the WordPress Foundation.</span>
+    <ul>
+      <li><a href="https://github.com/dhanson-wp/notchpress">GitHub</a></li>
+      <li><a href="https://github.com/dhanson-wp/notchpress/blob/main/CHANGELOG.md">Changelog</a></li>
+      <li><a href="https://github.com/dhanson-wp/notchpress/issues">Report a bug</a></li>
+      <li><a href="https://github.com/dhanson-wp/notchpress/blob/main/LICENSE">License</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+{
+  const ic = {
+    blocks:'<path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/>',
+    save:'<path d="M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10"/>',
+    library:'<path d="M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>',
+    ai:'<path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>',
+    mcp:'<path d="M8 4v5M16 4v5M6 9h12v3a6 6 0 01-12 0zM12 18v3"/>',
+    follow:'<path d="M15 19v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9 10a3 3 0 100-6 3 3 0 000 6zM19 8v6M16 11h6"/>',
+    displays:'<path d="M3 4h18v12H3zM9 20h6M12 16v4M10 4h4v1.5a1 1 0 01-1 1h-2a1 1 0 01-1-1z"/>',
+    tax:'<path d="M3 12V4h8l10 10-8 8zM7.5 8.5h.01"/>'
+  };
+  const feats = [
+    ['blocks','Real blocks','Posts are written as block markup, so they open cleanly in the block editor later.'],
+    ['tax','Your categories and tags','Pick from what is already on your site, add new ones as you write, custom taxonomies included.'],
+    ['library','Your media library','Pick something you have uploaded, or drop files in to upload them. Video goes to VideoPress where your site has it.'],
+    ['save','Drafts are safe','Everything saves on your Mac first. If your site can’t be reached, the post waits and tries again.'],
+    ['ai','Bring your own AI','Title ideas, tags, alt text and proofreading with your own API key, a local model, or Apple’s on-device model.'],
+    ['mcp','Works with your AI apps','Connect Claude, ChatGPT, Cursor and other MCP apps to draft for you. Nothing is published until you click.'],
+    ['follow','Follow a blog','Drop a blog’s link on the notch to follow it in your WordPress.com Reader and on the fediverse.'],
+    ['displays','Every display','Opens on whichever screen your pointer is on, with or without a notch.']
+  ];
+  const grid = document.getElementById('feats');
+  grid.innerHTML = feats.map(([k,t,d]) => '<div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ic[k]+'</svg><h3>'+t+'</h3><p>'+d+'</p></div>').join('');
+
+  // "lines of writing" dash texture from the feature clips
+  const drawDashes = (svg, seed) => {
+    const W = svg.clientWidth, H = svg.clientHeight;
+    if (!W || !H) return;
+    let s = seed, out = '';
+    const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+    for (let y = 18; y < H; y += 26) {
+      let x = -r() * 60;
+      while (x < W) {
+        const w = 14 + r() * 70;
+        out += '<rect x="'+x.toFixed(1)+'" y="'+y+'" width="'+w.toFixed(1)+'" height="3" rx="1.5" fill="#fff" opacity="'+(0.08 + r() * 0.14).toFixed(2)+'"/>';
+        x += w + 8 + r() * 26;
+      }
+    }
+    svg.innerHTML = out;
+  };
+  const d1 = document.getElementById('dashes'), d2 = document.getElementById('dashes2');
+  const ro = new ResizeObserver(() => { drawDashes(d1, 7); drawDashes(d2, 11); });
+  ro.observe(d1); ro.observe(d2);
+
+  // the notch drops open like the app's "Published" confirmation
+  const notch = document.getElementById('notch');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!still) {
+    const cycle = () => { notch.classList.add('open'); setTimeout(() => notch.classList.remove('open'), 2600); };
+    setTimeout(cycle, 900);
+    setInterval(cycle, 9000);
+  }
+
+  // copy the Terminal command
+  const btn = document.getElementById('copy');
+  btn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(document.getElementById('cmd').textContent); btn.textContent = 'Copied'; }
+    catch (e) { btn.textContent = 'Select and copy'; }
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
+  });
+
+  // point the download buttons at the newest release
+  fetch('https://api.github.com/repos/dhanson-wp/notchpress/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(r => r.ok ? r.json() : null)
+    .then(rel => {
+      if (!rel || !Array.isArray(rel.assets)) return;
+      const dmg = rel.assets.find(a => /\.dmg$/i.test(a.name));
+      if (!dmg) return;
+      const ok = /^https:\/\/github\.com\//.test(dmg.browser_download_url);
+      if (!ok) return;
+      document.querySelectorAll('a.dl').forEach(a => { a.href = dmg.browser_download_url; });
+      const v = String(rel.tag_name || '').replace(/^v/, '');
+      const mb = dmg.size ? ' (' + (dmg.size / 1048576).toFixed(1) + ' MB)' : '';
+      if (v) document.querySelector('.ver').textContent = 'Version ' + v + mb;
+    })
+    .catch(() => {});
+}
+</script>
 </body>
 </html>
