@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Settings > Sites** shows which WordPress.com account you're signed in to, with its picture, and an "Add sites…" button that lists that account's sites without signing in again. "Sign in with WordPress.com…" only shows when you aren't signed in.
 - The list of WordPress.com sites shows each site's icon, has a search box when there are more than a few sites, and dims the ones already connected.
+- The Follow card now starts with new-post emails on, and remembers whichever you picked last.
 
 ### Fixed
 
