@@ -153,7 +153,7 @@ Drop a URL (or paste one, or grab the current tab) and the notch opens a **Follo
 
 - The handle row is a menu when discovery found more than one author, or a blog actor and authors.
 - If no actor turns up, the fediverse row says "No fediverse account found" and unchecks itself; the Reader follow still works.
-- While the ActivityPub follow is a hand-off, its row reads "Opens your site to confirm." After Follow, the Reader and Blogroll steps run in place, and the browser opens to your Following screen.
+- While the ActivityPub follow is a hand-off, its row reads "Opens your site's Following screen to confirm." After Follow, the Reader and Blogroll steps run in place, and the browser opens to your Following screen.
 - Each row gets its own check or error after Follow, so a partial success is obvious. A follow sent to a locked account shows "Requested" rather than "Following," since the plugin tracks pending follows.
 - Drag targets: dropping a URL on the notch's edge could offer "Post about this" or "Follow this blog," which keeps the current drop-to-compose behavior intact.
 
@@ -169,3 +169,4 @@ Found while building the Follow card, and fixed in the sections above:
 6. `intent=follow` is ignored when `uri` is a post, so always pass an actor.
 7. Reader: no body parameter turns emails off. It's a second call, `post_email_subscriptions/delete`.
 8. `attributedTo` arrays: return every author, not the first `Person`.
+9. The interactions route can't be used as the hand-off on a site with a blog actor. Opened from a browser it runs signed out (no REST nonce), so `get_current_user_id()` is 0, which is also the blog actor's ID, and the route always redirects to **Users > Following**. On a blog-only site like derekhanson.blog that screen doesn't exist, and wp-admin says "Sorry, you are not allowed to access this page." NotchPress now opens the blog's own screen directly, `wp-admin/options-general.php?page=activitypub&tab=following&resource={actor}`, whenever the site's own actor is the blog, and keeps the template for sites with user actors only. Found on December 8, 2026; a plugin bug worth reporting upstream.

@@ -150,7 +150,7 @@ struct FollowCardView: View {
                 if let result = self.model.fediverseResult {
                     resultLabel(result) { store.retryFediverseFollow() }
                 } else if self.model.actor != nil {
-                    Text(sent ? "Not followed" : "Opens your site to confirm").font(Theme.caption).foregroundStyle(Theme.textTertiary).lineLimit(1)
+                    Text(sent ? "Not followed" : "Opens your site's Following screen to confirm").font(Theme.caption).foregroundStyle(Theme.textTertiary).lineLimit(1)
                 }
             }
             if self.model.showsChoices, self.model.actors.count > 1 {

@@ -197,7 +197,7 @@ extension AppStore {
                     // The person finishes on their own site, signed in there already.
                     NSWorkspace.shared.open(url)
                     opened = true
-                    result = .done("Opened your site to confirm")
+                    result = .done("Opened your site's Following screen")
                 }
             } catch {
                 result = .failed(Self.followMessage(error))

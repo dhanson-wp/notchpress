@@ -84,8 +84,57 @@ import Testing
         let stub = derekStub()
         let actor = FediverseActor(url: crixuActorURL, handle: "crixu4491@crixu.blog", kind: .author)
         let outcome = try await BrowserHandoffFollower(transport: stub).follow(actor, from: site(.wpcom))
-        #expect(outcome == .handedOff(URL(string: "https://derekhanson.blog/wp-json/activitypub/1.0/interactions?uri=\(encodedCrixu)&intent=follow")!))
+        // derekhanson.blog's own actor is the blog (?author=0), so the blog's Following screen opens
+        // directly. The plugin's interactions route would pick a Users screen that isn't there.
+        #expect(outcome == .handedOff(URL(string: "https://derekhanson.blog/wp-admin/options-general.php?page=activitypub&tab=following&resource=\(encodedCrixu)")!))
         #expect(stub.requests.count == 1)
+    }
+
+    /// Made up: a site where a person, not the blog, answers for the home address.
+    static let userOnlyWebFinger = """
+    {"subject":"acct:sam@example.org","links":[
+      {"rel":"self","type":"application/activity+json","href":"https://example.org/?author=5"},
+      {"rel":"https://w3id.org/fep/3b86/Follow","template":"https://example.org/wp-json/activitypub/1.0/interactions?uri={object}&intent=follow"}]}
+    """
+
+    @Test func userOnlySiteStillUsesTheTemplate() async throws {
+        let stub = StubTransport()
+        stub.on("https://example.org/.well-known/webfinger?resource=https://example.org/", .json(Self.userOnlyWebFinger, type: "application/jrd+json"))
+        let home = Site(name: "Sam", url: URL(string: "https://example.org")!, kind: .selfHosted)
+        let actor = FediverseActor(url: crixuActorURL, handle: "crixu4491@crixu.blog", kind: .author)
+        let outcome = try await BrowserHandoffFollower(transport: stub).follow(actor, from: home)
+        #expect(outcome == .handedOff(URL(string: "https://example.org/wp-json/activitypub/1.0/interactions?uri=\(encodedCrixu)&intent=follow")!))
+    }
+
+    @Test func blogActorIds() {
+        #expect(BrowserHandoffFollower.isBlogActor(URL(string: "https://derekhanson.blog/?author=0")!))
+        #expect(BrowserHandoffFollower.isBlogActor(URL(string: "https://example.org/wp-json/activitypub/1.0/actors/0")!))
+        #expect(!BrowserHandoffFollower.isBlogActor(URL(string: "https://crixu.blog/?author=118291525")!))
+        #expect(!BrowserHandoffFollower.isBlogActor(URL(string: "https://example.org/author/sam/")!))
+        #expect(!BrowserHandoffFollower.isBlogActor(URL(string: "https://example.org/wp-json/activitypub/1.0/actors/10")!))
+    }
+
+    @Test func blogFollowingURLCarriesTheActorEncoded() {
+        let site = URL(string: "https://derekhanson.blog")!
+        let actor = URL(string: "https://openchannels.fm/author/dothewoo/")!
+        let url = BrowserHandoffFollower.blogFollowingURL(template: derekFollow, site: site, actor: actor)
+        #expect(url?.absoluteString == "https://derekhanson.blog/wp-admin/options-general.php?page=activitypub&tab=following&resource=https%3A%2F%2Fopenchannels.fm%2Fauthor%2Fdothewoo%2F")
+        // The resource is exactly the actor handed in, decoded back.
+        let resource = URLComponents(url: url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "resource" }?.value
+        #expect(resource == actor.absoluteString)
+    }
+
+    @Test func blogFollowingURLFindsWpAdminBesideTheRestRoot() {
+        let actor = crixuActorURL
+        let sub = BrowserHandoffFollower.blogFollowingURL(template: "https://example.org/blog/wp-json/activitypub/1.0/interactions?uri={object}&intent=follow",
+                                                          site: URL(string: "https://example.org/blog/")!, actor: actor)
+        #expect(sub?.absoluteString.hasPrefix("https://example.org/blog/wp-admin/options-general.php?page=activitypub&tab=following&resource=") == true)
+        let plain = BrowserHandoffFollower.blogFollowingURL(template: "https://plain.example/index.php?rest_route=/activitypub/1.0/interactions&uri={object}&intent=follow",
+                                                            site: URL(string: "https://plain.example")!, actor: actor)
+        #expect(plain?.absoluteString.hasPrefix("https://plain.example/wp-admin/options-general.php?") == true)
+        let odd = BrowserHandoffFollower.blogFollowingURL(template: "https://other.example/follow?acct={object}", site: URL(string: "https://home.example/")!, actor: actor)
+        #expect(odd?.absoluteString.hasPrefix("https://home.example/wp-admin/options-general.php?") == true)
+        #expect(BrowserHandoffFollower.blogFollowingURL(template: derekFollow, site: URL(string: "https://derekhanson.blog")!, actor: URL(string: "javascript:alert(1)")!) == nil)
     }
 
     @Test func fallsBackToAcctWebFinger() async throws {

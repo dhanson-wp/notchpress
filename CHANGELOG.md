@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Follow a blog from the notch. Drop a blog's link on the new "Follow this blog" target, press the Follow button, or open a `notchpress://follow?url=...` link, and NotchPress finds the blog's fediverse account and its feed. One press follows it in your WordPress.com Reader, with new-post emails off unless you ask for them, and opens your own site's Follow screen with the account filled in so you can confirm the fediverse follow there.
 - When a blog has more than one fediverse account (the blog itself and its authors), you pick which one to follow.
 - The Follow button lights up when your clipboard or the browser tab in front holds a link.
+- Settings has a Fediverse pane: the WordPress.com account your Reader follows use, and whether your site can follow on the fediverse.
 
 ## [0.3.0] - 2026-12-07
 

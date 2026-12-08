@@ -155,13 +155,13 @@ extension FollowModel {
             show(BlogDiscovery(siteURL: site, siteName: "Crixus Blog", feedURL: feed, actors: [author]), fediverse: .available(hint: nil), readerAvailable: true)
             stage = .sent
             readerResult = .done("Following, no emails")
-            fediverseResult = .done("Opened your site to confirm")
+            fediverseResult = .done("Opened your site's Following screen")
             handedOff = true
         case .failed:
             show(BlogDiscovery(siteURL: site, siteName: "Crixus Blog", feedURL: feed, actors: [author]), fediverse: .available(hint: nil), readerAvailable: true)
             stage = .sent
             readerResult = .failed("WordPress.com couldn't follow that address. Check that it's a blog or a feed.")
-            fediverseResult = .done("Opened your site to confirm")
+            fediverseResult = .done("Opened your site's Following screen")
             handedOff = true
         case .noKeys:
             show(BlogDiscovery(siteURL: site, siteName: "Crixus Blog", feedURL: feed, actors: [author]), fediverse: .available(hint: nil), readerAvailable: false)
