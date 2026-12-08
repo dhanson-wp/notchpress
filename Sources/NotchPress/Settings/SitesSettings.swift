@@ -1,3 +1,4 @@
+import NPCore
 import SwiftUI
 
 /// Connected sites, and adding one by address, WordPress.com sign-in, or application password.
@@ -65,16 +66,12 @@ struct SitesSettings: View {
         }
     }
 
-    private var candidates: some View {
+    /// The site list is part of the Form, not a List inside it: a List nested in a grouped Form
+    /// gets its own fixed-height scroll area that doesn't scroll, and long accounts were cut off.
+    /// The actions stay above the list, so they're reachable without scrolling to the end.
+    @ViewBuilder private var candidates: some View {
         Section("Choose the sites to post to") {
             TextField("Filter", text: $filter)
-            let shown = store.wpcomCandidates.filter { filter.isEmpty || $0.name.localizedCaseInsensitiveContains(filter) || $0.host.localizedCaseInsensitiveContains(filter) }
-            List(shown) { site in
-                Toggle(isOn: Binding { picked.contains(site.id) } set: { if $0 { picked.insert(site.id) } else { picked.remove(site.id) } }) {
-                    VStack(alignment: .leading) { Text(site.name); Text(site.host).font(.caption).foregroundStyle(.secondary) }
-                }
-            }
-            .frame(height: 280)
             HStack {
                 // Signing in is already enough for the Reader, so leaving here loses nothing.
                 Button(picked.isEmpty ? "Not now, just use it for Reader" : "Cancel") { store.wpcomCandidates = []; picked = [] }
@@ -88,6 +85,28 @@ struct SitesSettings: View {
                 .disabled(picked.isEmpty)
             }
         }
+        let shown = store.wpcomCandidates.filter { filter.isEmpty || $0.name.localizedCaseInsensitiveContains(filter) || $0.host.localizedCaseInsensitiveContains(filter) }
+        Section("\(shown.count) of \(store.wpcomCandidates.count) sites") {
+            ForEach(shown) { site in
+                let existing = store.existingSite(matching: site)
+                let signedIn = existing?.kind == .wpcom
+                Toggle(isOn: Binding { picked.contains(site.id) } set: { if $0 { picked.insert(site.id) } else { picked.remove(site.id) } }) {
+                    VStack(alignment: .leading) {
+                        Text(site.name)
+                        Text(caption(site, existing: existing)).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .disabled(signedIn)
+            }
+        }
+    }
+
+    /// A site already connected with this sign-in can't be added again. One connected with an application
+    /// password can be ticked: adding it switches that same site over to the WordPress.com sign-in.
+    private func caption(_ site: Site, existing: Site?) -> String {
+        guard let existing else { return site.host }
+        if existing.kind == .wpcom { return "\(site.host) · Already connected" }
+        return "\(site.host) · Connected with an application password. Tick to switch it to this sign-in."
     }
 
     private func connect() {
