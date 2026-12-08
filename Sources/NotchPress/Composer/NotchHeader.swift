@@ -28,6 +28,8 @@ struct NotchHeader: View {
                 }
                 Divider()
                 Button("Add a site…") { store.services.showSettings(.sites) }
+                Button("Settings…") { store.services.showSettings(nil) }
+                    .keyboardShortcut(",", modifiers: .command)
             } label: {
                 HStack(spacing: 6) {
                     SiteIcon(site: site, size: 16)
@@ -45,7 +47,11 @@ struct NotchHeader: View {
             .help("Posting to \(site.name)")
             .accessibilityLabel("Posting to \(site.name). Change site.")
         } else {
-            Text("NotchPress").font(Theme.font(12, .semibold)).foregroundStyle(Theme.textSecondary)
+            Button { store.services.showSettings(nil) } label: {
+                Text("NotchPress").font(Theme.font(12, .semibold)).foregroundStyle(Theme.textSecondary)
+            }
+            .buttonStyle(.plain)
+            .help("NotchPress Settings")
         }
     }
 
@@ -59,6 +65,11 @@ struct NotchHeader: View {
                     if store.route == .drafts { store.loadPosts() }
                 }
                 IconButton(symbol: "square.and.pencil", help: "New post", size: 24) { store.newDraft() }
+            }
+            // The menu bar icon can hide behind the notch on a crowded menu bar, so Settings is
+            // reachable from the notch itself. Left out while peeking to keep that strip quiet.
+            if store.notch?.model.phase != .peek {
+                IconButton(symbol: "gearshape", help: "Settings (⌘,)", size: 24) { store.services.showSettings(nil) }
             }
         }
     }

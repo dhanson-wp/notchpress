@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Settings opens from the notch: a gear button in the header, a "Settings…" item in the site menu, and Command-comma while the notch is open. Before, the only way in was the menu bar icon, which macOS hides behind the notch when the menu bar is crowded. Settings now reopens on the pane you last used.
 - The NotchPress sign-in service (`services/auth`), a small web service that holds the WordPress.com app secret so downloaded copies of NotchPress can sign in to WordPress.com. After you approve the sign-in, your browser shows a "You can close this tab" page and hands you back to NotchPress.
 - Releases read the sign-in service's public settings from `tools/wpcom-public.json`.
 

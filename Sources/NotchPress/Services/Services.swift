@@ -15,7 +15,8 @@ final class Services {
     /// Follows a fediverse account from one of the person's sites.
     let follower: any FediverseFollower = BrowserHandoffFollower()
     let wpcomConfig: WPComOAuthConfig?
-    var showSettings: (SettingsTab) -> Void = { _ in }
+    /// Opens Settings on a pane, or on the pane last shown when nil.
+    var showSettings: (SettingsTab?) -> Void = { _ in }
     private let settings: AppSettings
 
     /// A sign-in waiting for the browser to hand control back through the notchpress:// scheme.
