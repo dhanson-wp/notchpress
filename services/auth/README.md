@@ -24,7 +24,7 @@ The full contract is in [docs/wpcom-oauth.md](../../docs/wpcom-oauth.md#broker-c
 ## Setting it up
 
 1. **Register a WordPress.com app** at <https://developer.wordpress.com/apps/>. Name it NotchPress, and set the redirect URL to `https://<where the service lives>/callback`. If you don't know the address yet, deploy first (step 2), then come back and fill it in.
-2. **Deploy.** The service runs as a [Spacefast](https://spacefast.com) Worker: `handler.js` is the entry point.
+2. **Deploy.** The service runs as [Spacefast](https://spacefast.com) Worker routes in the `notchpress` Space, next to the NotchPress landing page. `functions/callback.js`, `functions/exchange.js` and `functions/health.js` claim only those three paths; every other path is the Space's static files.
 
    ```bash
    cd services/auth

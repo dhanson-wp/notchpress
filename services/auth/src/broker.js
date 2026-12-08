@@ -11,7 +11,7 @@
 //                    its secret. Contract: docs/wpcom-oauth.md.
 //
 // It's written against the web-standard Request/Response API with no dependencies, so the same
-// file runs on Spacefast Workers (handler.js), Deno, Bun, or Node 18+ (src/node.js).
+// file runs as a Spacefast Worker (functions/), or on Deno, Bun, or Node 18+ (src/node.js).
 //
 // It never logs or stores codes, verifiers or tokens.
 
@@ -306,3 +306,18 @@ ${script}
 function landingPage() {
   return text(200, "NotchPress sign-in service. https://github.com/dhanson-wp/notchpress\n");
 }
+
+// One handler per environment object, so a route module doesn't rebuild it on every request.
+const handlers = new WeakMap();
+
+/** For Worker routes: handles `request` with the broker for `env` (Space Variables). */
+export function handleWithEnv(request, env) {
+  const key = env && typeof env === "object" ? env : EMPTY_ENV;
+  let handle = handlers.get(key);
+  if (!handle) {
+    handle = createBroker(key);
+    handlers.set(key, handle);
+  }
+  return handle(request);
+}
+const EMPTY_ENV = {};
