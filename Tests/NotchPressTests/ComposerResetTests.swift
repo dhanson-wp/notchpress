@@ -17,6 +17,7 @@ import Testing
         let site = Site(name: "Test", url: URL(string: "https://example.blog")!, kind: .selfHosted,
                         apiRoot: URL(string: "https://example.blog/wp-json/"), username: "me", capabilities: caps, capabilitiesUpdatedAt: Date())
         store.sites = [site]
+        store.route = .composer
         store.settings.selectedSiteID = site.id
         store.settings.defaultFormat = .status
         return (store, site)

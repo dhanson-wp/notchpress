@@ -198,7 +198,7 @@ final class AppStore {
     /// published post was opened and left alone), the notch opens on a fresh post instead.
     /// A post with edits that haven't been sent is kept, so nothing typed is lost.
     func prepareComposerForOpen(now: Date = Date()) {
-        guard route == .composer, !publish.isWorking, !sending.contains(draft.id) else { return }
+        guard route != .welcome, !publish.isWorking, !sending.contains(draft.id) else { return }
         if finished.contains(draft.id) { resetComposer(); return }
         let lastTouched = max(draft.updatedAt, composerLoadedAt)
         if draft.isLiveOnSite, draft.sync == .synced, now.timeIntervalSince(lastTouched) > Self.stalePostInterval {
