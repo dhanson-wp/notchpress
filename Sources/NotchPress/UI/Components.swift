@@ -228,3 +228,46 @@ struct Shimmer: View {
             .accessibilityHidden(true)
     }
 }
+
+/// Says a draft just went to the trash, with Undo while it can still come back.
+struct TrashUndoBar: View {
+    @Bindable var store: AppStore
+    var pending: PendingTrash
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "trash").font(.system(size: 11.5, weight: .medium)).foregroundStyle(Theme.textSecondary)
+            Text(pending.label).font(Theme.font(12, .medium)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+            Button("Undo") { store.undoTrash() }
+                .buttonStyle(.plain)
+                .font(Theme.font(12, .semibold))
+                .foregroundStyle(Theme.accentBright)
+                .help("Put it back")
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAction(named: "Undo") { store.undoTrash() }
+    }
+}
+
+/// A list row with a trash button that shows on hover, so deleting doesn't depend on finding the context menu.
+struct TrashableRow<Content: View>: View {
+    var trashHelp: String?
+    var onOpen: () -> Void
+    var onTrash: () -> Void
+    /// Gets whether the row is hovered, so it can clear room for the button.
+    @ViewBuilder var content: (Bool) -> Content
+    @State private var hovering = false
+
+    var body: some View {
+        HoverRow(action: onOpen) { content(hovering && trashHelp != nil) }
+            .overlay(alignment: .trailing) {
+                if let trashHelp, hovering {
+                    IconButton(symbol: "trash", help: trashHelp, size: 24, action: onTrash)
+                        .padding(.trailing, 6)
+                        .transition(.opacity)
+                }
+            }
+            .onHover { hovering = $0 }
+            .animation(Motion.micro, value: hovering)
+    }
+}

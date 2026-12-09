@@ -66,6 +66,8 @@ final class AppStore {
     var aiTagIdeas: [String] = []
     /// A short notice shown at the bottom of the composer.
     var notice: Notice?
+    /// The draft just put in the trash, while Undo is still offered.
+    var pendingTrash: PendingTrash?
     /// A draft created by an AI app that is waiting for the person to approve publishing.
     var approvalDraftID: UUID?
     var linkPreviewLoading = false
@@ -100,6 +102,7 @@ final class AppStore {
     /// Drafts that went out and must not be saved again by a late autosave.
     @ObservationIgnored var finished: Set<UUID> = []
     @ObservationIgnored var retrying = false
+    @ObservationIgnored var trashWork: DispatchWorkItem?
 
     @ObservationIgnored var notch: NotchController?
     @ObservationIgnored private var saveWork: DispatchWorkItem?
@@ -198,12 +201,6 @@ final class AppStore {
             route = .composer
         }
         focusToken += 1
-    }
-
-    func delete(_ target: Draft) {
-        persistence.delete(target)
-        withAnimation(Motion.resize) { drafts.removeAll { $0.id == target.id } }
-        if draft.id == target.id { draft = makeDraft(format: nil) }
     }
 
     /// Call after any edit. Saves to disk shortly after typing stops.
