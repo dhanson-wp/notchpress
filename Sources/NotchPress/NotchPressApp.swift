@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notch.statusItemFrame = { [weak self] in self?.statusItem?.button?.window?.frame }
         notch.onOpened = { _ in store.focusToken += 1 }
         notch.onClosed = { store.flushSave() }
+        notch.onWillOpen = { store.prepareComposerForOpen() }
 
         notch.install(root: NotchRootView(
             model: notch.model, expandedWidth: 640,

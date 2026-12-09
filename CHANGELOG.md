@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A post opened from the recent posts list no longer lingers in the composer. If the notch opens and finds a published post that has sat there untouched for more than 10 minutes, it starts a new post instead, so the next thing you type can't update that post by mistake. Edits you haven't sent are kept.
+- While the composer holds a post that's already live, a banner says so ("Editing a published post"), with View and New post buttons.
+- A post saved as a draft from the notch and then published on the site is now known as published the next time the post list loads.
+- Opening a post from the list reads it fresh from the site, unless you have unsent edits to it, so an old copy can't overwrite changes made elsewhere.
+
 ### Changed
 
 - The website, its blog, and the WordPress.com sign-in service moved out of this repo into [notchpress-site](https://github.com/dhanson-wp/notchpress-site). Nothing changes for the app: it still signs in through https://notchpress.space.fast.
