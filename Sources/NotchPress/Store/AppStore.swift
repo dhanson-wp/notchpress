@@ -103,6 +103,8 @@ final class AppStore {
     @ObservationIgnored var finished: Set<UUID> = []
     @ObservationIgnored var retrying = false
     @ObservationIgnored var trashWork: DispatchWorkItem?
+    /// Snapshots only: the draft row drawn as if the pointer were over it.
+    @ObservationIgnored var snapshotHoverID: UUID?
 
     @ObservationIgnored var notch: NotchController?
     @ObservationIgnored private var saveWork: DispatchWorkItem?

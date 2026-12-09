@@ -22,7 +22,7 @@ struct DraftsView: View {
                 section("On this Mac", empty: "Nothing in progress.", isEmpty: local.isEmpty) {
                     ForEach(Array(local.enumerated()), id: \.element.id) { index, draft in
                         let trashTitle = store.trashTitle(for: draft)
-                        TrashableRow(trashHelp: trashTitle, onOpen: { store.open(draft) }, onTrash: { store.trash(draft) }) { hovering in
+                        TrashableRow(trashHelp: trashTitle, forceHover: store.snapshotHoverID == draft.id, onOpen: { store.open(draft) }, onTrash: { store.trash(draft) }) { hovering in
                             row(symbol: draft.format.symbol, title: draft.displayTitle, detail: detail(for: draft),
                                 trailing: hovering ? nil : store.site(id: draft.siteID)?.host)
                         }

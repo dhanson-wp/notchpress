@@ -62,6 +62,8 @@ struct Chip: View {
 /// A row that highlights on hover, for lists inside the notch.
 struct HoverRow<Content: View>: View {
     var action: () -> Void
+    /// Draws the row as hovered, for snapshots.
+    var forceHover = false
     @ViewBuilder var content: () -> Content
     @State private var hovering = false
     var body: some View {
@@ -70,7 +72,7 @@ struct HoverRow<Content: View>: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(hovering ? Theme.fillHover : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(hovering || forceHover ? Theme.fillHover : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(PressableStyle(scale: 0.985))
@@ -252,6 +254,8 @@ struct TrashUndoBar: View {
 /// A list row with a trash button that shows on hover, so deleting doesn't depend on finding the context menu.
 struct TrashableRow<Content: View>: View {
     var trashHelp: String?
+    /// Draws the row as hovered, for snapshots.
+    var forceHover = false
     var onOpen: () -> Void
     var onTrash: () -> Void
     /// Gets whether the row is hovered, so it can clear room for the button.
@@ -259,9 +263,9 @@ struct TrashableRow<Content: View>: View {
     @State private var hovering = false
 
     var body: some View {
-        HoverRow(action: onOpen) { content(hovering && trashHelp != nil) }
+        HoverRow(action: onOpen, forceHover: forceHover) { content((hovering || forceHover) && trashHelp != nil) }
             .overlay(alignment: .trailing) {
-                if let trashHelp, hovering {
+                if let trashHelp, hovering || forceHover {
                     IconButton(symbol: "trash", help: trashHelp, size: 24, action: onTrash)
                         .padding(.trailing, 6)
                         .transition(.opacity)
