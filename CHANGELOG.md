@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Link text in a post. Select words and press Command-K, click the Link button that appears by the selection, or right-click and choose "Add Link…", then paste or type the address. Pasting a web address over selected text links it in one step. Links show in blue while you write and publish as regular links. Put the cursor in a link and press Command-K to change or remove it.
+
 ### Changed
 
 - The website, its blog, and the WordPress.com sign-in service moved out of this repo into [notchpress-site](https://github.com/dhanson-wp/notchpress-site). Nothing changes for the app: it still signs in through https://notchpress.space.fast.
