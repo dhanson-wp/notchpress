@@ -29,6 +29,12 @@ enum Snapshot {
         var followHint = false
         /// Shows the notch as it swells when the pointer arrives, before it opens.
         var hoverPeek = false
+        /// Text for the post.
+        var body: String?
+        /// Selects this text in the post, to show the Link button.
+        var select: String?
+        /// Opens the link field for the selection with this address typed in.
+        var linkURL: String?
     }
 
     private static var windows: [NSWindow] = []
@@ -58,6 +64,12 @@ enum Snapshot {
             Scene(name: "follow-drop-zone", format: .status, height: 190, dropTarget: .follow, linkHost: "crixu.blog"),
             Scene(name: "follow-button", format: .status, height: 300, followHint: true),
             Scene(name: "follow-hover-peek", format: .status, height: 96, followHint: true, hoverPeek: true),
+            Scene(name: "links-in-post", format: .status, height: 300,
+                  body: "Spent the morning with [the new notch app](https://notchpress.space.fast) and wrote up [my first impressions](https://derekhanson.blog/notes)."),
+            Scene(name: "link-button", format: .status, height: 300,
+                  body: "Spent the morning with the new notch app and wrote up my first impressions.", select: "the new notch app"),
+            Scene(name: "link-field", format: .status, height: 340,
+                  body: "Spent the morning with the new notch app and wrote up my first impressions.", select: "the new notch app", linkURL: "https://notchpress.space.fast"),
         ]
         var remaining = scenes.count
         for scene in scenes {
@@ -76,6 +88,7 @@ enum Snapshot {
                     store.sites = [site]
                 }
             }
+            if let body = scene.body { store.draft.body = body }
             if let demo = scene.follow { store.follow.load(demo); store.route = .follow }
             if scene.followHint { store.follow.hintURL = URL(string: "https://crixu.blog/") }
             let linkHost = scene.linkHost
@@ -103,7 +116,16 @@ enum Snapshot {
             window.contentView = host
             window.orderBack(nil)
             windows.append(window)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            if let select = scene.select {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    guard let tv = textView(in: host) else { return }
+                    window.makeFirstResponder(tv)
+                    tv.setSelectedRange((tv.string as NSString).range(of: select))
+                    tv.updateLinkButton()
+                    if let url = scene.linkURL { tv.links?.begin(); tv.links?.url = url }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (scene.select == nil ? 1.2 : 1.6)) {
                 host.layoutSubtreeIfNeeded()
                 if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
                     host.cacheDisplay(in: host.bounds, to: rep)
@@ -113,5 +135,11 @@ enum Snapshot {
                 if remaining == 0 { exit(0) }
             }
         }
+    }
+
+    private static func textView(in view: NSView) -> NotchTextView? {
+        if let tv = view as? NotchTextView { return tv }
+        for sub in view.subviews { if let tv = textView(in: sub) { return tv } }
+        return nil
     }
 }
