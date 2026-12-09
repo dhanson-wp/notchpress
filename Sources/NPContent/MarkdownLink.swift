@@ -15,7 +15,7 @@ public enum MarkdownLink {
 
     // `[text](href)`, not an image (`![`) and not escaped (`\[`). The text may hold escapes and one
     // level of brackets; the href may hold one level of parentheses, as Wikipedia links do.
-    nonisolated(unsafe) private static let pattern = try! NSRegularExpression(
+    private static let pattern = try! NSRegularExpression(
         pattern: #"(?<![!\\])\[((?:\\.|[^\[\]\\\n]|\[(?:\\.|[^\[\]\\\n])*\])*)\]\(((?:[^\s()\\]|\\.|\([^\s()]*\))+)\)"#
     )
 
