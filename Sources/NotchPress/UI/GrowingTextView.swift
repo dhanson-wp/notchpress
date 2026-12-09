@@ -143,7 +143,7 @@ private struct NotchTextEditor: NSViewRepresentable {
     final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: NotchTextEditor
         var lastFocusToken: Int
-        init(_ parent: GrowingTextView) { self.parent = parent; lastFocusToken = parent.focusToken }
+        init(_ parent: NotchTextEditor) { self.parent = parent; lastFocusToken = parent.focusToken }
 
         func textDidChange(_ notification: Notification) {
             guard let tv = notification.object as? NSTextView else { return }
