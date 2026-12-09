@@ -228,7 +228,10 @@ public struct RemotePost: Codable, Hashable, Sendable, Identifiable {
     public var title: String
     /// Raw block markup when the API returned it (edit context), otherwise empty.
     public var rawContent: String
+    /// The manual excerpt, as the site stores it. Empty unless someone wrote one.
     public var excerpt: String
+    /// The start of the post as plain text, for lists. Taken from the content when there's no excerpt.
+    public var snippet: String
     public var date: Date?
     public var modified: Date?
     public var sticky: Bool
@@ -237,11 +240,20 @@ public struct RemotePost: Codable, Hashable, Sendable, Identifiable {
     public var meta: [String: JSONValue]
 
     public init(id: Int, link: URL? = nil, status: String, format: PostFormat = .standard, title: String = "",
-                rawContent: String = "", excerpt: String = "", date: Date? = nil, modified: Date? = nil,
+                rawContent: String = "", excerpt: String = "", snippet: String = "", date: Date? = nil, modified: Date? = nil,
                 sticky: Bool = false, termIDs: [String: [Int]] = [:], featuredMediaID: Int? = nil, meta: [String: JSONValue] = [:]) {
         self.id = id; self.link = link; self.status = status; self.format = format; self.title = title
-        self.rawContent = rawContent; self.excerpt = excerpt; self.date = date; self.modified = modified
+        self.rawContent = rawContent; self.excerpt = excerpt; self.snippet = snippet; self.date = date; self.modified = modified
         self.sticky = sticky; self.termIDs = termIDs; self.featuredMediaID = featuredMediaID; self.meta = meta
+    }
+
+    /// What a list shows for this post: its title, else the start of its text, else "Untitled".
+    public var listTitle: String {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !t.isEmpty { return t }
+        let e = excerpt.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !e.isEmpty { return e }
+        return snippet.isEmpty ? "Untitled" : snippet
     }
 }
 

@@ -25,7 +25,7 @@ struct DraftsView: View {
                     section("Scheduled", empty: "", isEmpty: false) {
                         ForEach(store.scheduledPosts) { post in
                             HoverRow(action: { store.openRemote(post) }) {
-                                row(symbol: "clock", title: post.title.isEmpty ? post.excerpt : post.title,
+                                row(symbol: "clock", title: post.listTitle,
                                     detail: post.date.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "", trailing: nil)
                             }
                             .contextMenu { Button("Publish now") { store.publishNow(post) } }
@@ -36,7 +36,7 @@ struct DraftsView: View {
                 section("Recent on \(store.site?.host ?? "the site")", empty: store.postsLoading ? "Loading…" : "No posts yet.", isEmpty: store.recentPosts.isEmpty) {
                     ForEach(store.recentPosts) { post in
                         HoverRow(action: { store.openRemote(post) }) {
-                            row(symbol: post.format.symbol, title: post.title.isEmpty ? (post.excerpt.isEmpty ? "Untitled" : post.excerpt) : post.title,
+                            row(symbol: post.format.symbol, title: post.listTitle,
                                 detail: [post.status == "publish" ? nil : post.status.capitalized, post.date.map { $0.formatted(.relative(presentation: .named)) }].compactMap { $0 }.joined(separator: " · "),
                                 trailing: nil)
                         }
