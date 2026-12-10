@@ -61,7 +61,12 @@ struct ComposerFooter: View {
     }
 
     @ViewBuilder private var trailingStatus: some View {
-        if let notice = store.notice {
+        if let pending = store.pendingTrash {
+            TrashUndoBar(store: store, pending: pending)
+                .padding(.trailing, 10)
+                .transition(.notchSwap)
+                .id(pending.id)
+        } else if let notice = store.notice {
             Text(notice.text)
                 .font(Theme.caption)
                 .foregroundStyle(notice.isError ? Theme.danger : Theme.textSecondary)

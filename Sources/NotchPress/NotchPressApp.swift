@@ -139,6 +139,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        // A local draft in the undo window goes now. One on the site stays until the next trash, since the app can't wait for the site here.
+        store.commitPendingTrash()
         store.flushSave()
         mcp.stop(store: store)
     }

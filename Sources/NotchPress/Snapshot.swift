@@ -29,6 +29,35 @@ enum Snapshot {
         var followHint = false
         /// Shows the notch as it swells when the pointer arrives, before it opens.
         var hoverPeek = false
+        /// Anything else the scene needs, run after the demo store is made.
+        var configure: ((AppStore) -> Void)?
+    }
+
+    /// The Drafts list with a couple of drafts on this Mac and a few posts on the site.
+    private static func fillDrafts(_ store: AppStore, hoverFirst: Bool = false, trashed: Bool = false) {
+        let siteID = store.sites.first?.id
+        var first = Draft(siteID: siteID, format: .status)
+        first.body = "Sometimes you want to delete a post. This is one of them."
+        first.updatedAt = Date().addingTimeInterval(-20)
+        var second = Draft(siteID: siteID, format: .link)
+        second.linkURL = URL(string: "https://wordpress.org/news/")
+        second.body = "Worth reading if you build block themes."
+        second.updatedAt = Date().addingTimeInterval(-660)
+        store.drafts = trashed ? [second] : [first, second]
+        store.recentPosts = demoRecentPosts()
+        if hoverFirst { store.snapshotHoverID = first.id }
+        if trashed { store.pendingTrash = PendingTrash(item: .draft(first)) }
+        store.route = .drafts
+    }
+
+    /// Posts on the demo site. None has a title, like most status and image posts.
+    static func demoRecentPosts() -> [RemotePost] {
+        [
+            RemotePost(id: 41, status: "draft", format: .status, date: Date().addingTimeInterval(-25)),
+            RemotePost(id: 40, status: "publish", format: .status, date: Date().addingTimeInterval(-600)),
+            RemotePost(id: 39, status: "publish", format: .video, date: Date().addingTimeInterval(-16 * 3600)),
+            RemotePost(id: 38, status: "publish", format: .image, date: Date().addingTimeInterval(-19 * 3600)),
+        ]
     }
 
     private static var windows: [NSWindow] = []
@@ -58,6 +87,14 @@ enum Snapshot {
             Scene(name: "follow-drop-zone", format: .status, height: 190, dropTarget: .follow, linkHost: "crixu.blog"),
             Scene(name: "follow-button", format: .status, height: 300, followHint: true),
             Scene(name: "follow-hover-peek", format: .status, height: 96, followHint: true, hoverPeek: true),
+            Scene(name: "composer-trash", format: .status, height: 300),
+            Scene(name: "composer-trash-undo", format: .status, height: 300, configure: { store in
+                let gone = store.draft
+                store.draft = Draft(siteID: gone.siteID, format: .status)
+                store.pendingTrash = PendingTrash(item: .draft(gone), wasInComposer: true)
+            }),
+            Scene(name: "drafts-trash-hover", format: .status, height: 420, configure: { fillDrafts($0, hoverFirst: true) }),
+            Scene(name: "drafts-trash-undo", format: .status, height: 420, configure: { fillDrafts($0, trashed: true) }),
         ]
         var remaining = scenes.count
         for scene in scenes {
@@ -76,6 +113,7 @@ enum Snapshot {
                     store.sites = [site]
                 }
             }
+            scene.configure?(store)
             if let demo = scene.follow { store.follow.load(demo); store.route = .follow }
             if scene.followHint { store.follow.hintURL = URL(string: "https://crixu.blog/") }
             let linkHost = scene.linkHost

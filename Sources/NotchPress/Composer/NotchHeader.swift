@@ -64,6 +64,10 @@ struct NotchHeader: View {
                     withAnimation(Motion.resize) { store.route = store.route == .drafts ? .composer : .drafts }
                     if store.route == .drafts { store.loadPosts() }
                 }
+                if store.route == .composer, store.notch?.model.phase != .peek, let title = store.trashTitle(for: store.draft) {
+                    IconButton(symbol: "trash", help: title, size: 24) { store.trash(store.draft) }
+                        .transition(.opacity)
+                }
                 IconButton(symbol: "square.and.pencil", help: "New post", size: 24) { store.newDraft() }
             }
             // The menu bar icon can hide behind the notch on a crowded menu bar, so Settings is
