@@ -33,6 +33,12 @@ enum Snapshot {
         var configure: ((AppStore) -> Void)?
         /// Puts a post that's already published in the composer, as when it's opened from the recent posts list.
         var livePost = false
+        /// Text for the post.
+        var body: String?
+        /// Selects this text in the post, to show the Link button.
+        var select: String?
+        /// Opens the link field for the selection with this address typed in.
+        var linkURL: String?
     }
 
     /// The Drafts list with a couple of drafts on this Mac and a few posts on the site.
@@ -98,6 +104,12 @@ enum Snapshot {
             }),
             Scene(name: "drafts-trash-hover", format: .status, height: 420, configure: { fillDrafts($0, hoverFirst: true) }),
             Scene(name: "drafts-trash-undo", format: .status, height: 420, configure: { fillDrafts($0, trashed: true) }),
+            Scene(name: "links-in-post", format: .status, height: 300,
+                  body: "Spent the morning with [the new notch app](https://notchpress.space.fast) and wrote up [my first impressions](https://derekhanson.blog/notes)."),
+            Scene(name: "link-button", format: .status, height: 300,
+                  body: "Spent the morning with the new notch app and wrote up my first impressions.", select: "the new notch app"),
+            Scene(name: "link-field", format: .status, height: 340,
+                  body: "Spent the morning with the new notch app and wrote up my first impressions.", select: "the new notch app", linkURL: "https://notchpress.space.fast"),
         ]
         var remaining = scenes.count
         for scene in scenes {
@@ -124,6 +136,7 @@ enum Snapshot {
                 store.draft.sync = .synced
                 store.draft.origin = "site"
             }
+            if let body = scene.body { store.draft.body = body }
             if let demo = scene.follow { store.follow.load(demo); store.route = .follow }
             if scene.followHint { store.follow.hintURL = URL(string: "https://crixu.blog/") }
             let linkHost = scene.linkHost
@@ -151,7 +164,16 @@ enum Snapshot {
             window.contentView = host
             window.orderBack(nil)
             windows.append(window)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            if let select = scene.select {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    guard let tv = textView(in: host) else { return }
+                    window.makeFirstResponder(tv)
+                    tv.setSelectedRange((tv.string as NSString).range(of: select))
+                    tv.updateLinkButton()
+                    if let url = scene.linkURL { tv.links?.begin(); tv.links?.url = url }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (scene.select == nil ? 1.2 : 1.6)) {
                 host.layoutSubtreeIfNeeded()
                 if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
                     host.cacheDisplay(in: host.bounds, to: rep)
@@ -161,5 +183,11 @@ enum Snapshot {
                 if remaining == 0 { exit(0) }
             }
         }
+    }
+
+    private static func textView(in view: NSView) -> NotchTextView? {
+        if let tv = view as? NotchTextView { return tv }
+        for sub in view.subviews { if let tv = textView(in: sub) { return tv } }
+        return nil
     }
 }

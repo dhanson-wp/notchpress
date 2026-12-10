@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Move a draft you don't want to the trash. Hover a draft in Drafts and click the trash button, use its right-click menu, or click the trash button at the top of the composer. A draft that's also on your site goes to the site's trash; one that's only on this Mac is deleted. Undo is offered for a few seconds, and nothing is removed until then. A post that's already published is never trashed: the button discards your unsent edits instead.
+- Link text in a post. Select words and press Command-K, click the Link button that appears by the selection, or right-click and choose "Add Link…", then paste or type the address. Pasting a web address over selected text links it in one step. Links show in blue while you write and publish as regular links. Put the cursor in a link and press Command-K to change or remove it.
 
 ### Fixed
 
