@@ -171,6 +171,7 @@ enum Mapping {
             title: obj["title"]?.flexString ?? "",
             rawContent: obj["content"]?.rawString ?? "",
             excerpt: obj["excerpt"]?.flexString ?? "",
+            snippet: snippet(obj),
             date: date,
             modified: modified,
             sticky: obj["sticky"]?.flexBool ?? false,
@@ -178,6 +179,26 @@ enum Mapping {
             featuredMediaID: featured,
             meta: obj["meta"]?.objectValue ?? [:]
         )
+    }
+
+    /// The start of a post as one line of plain text, for lists. In edit context the manual excerpt
+    /// is usually empty, so this reads the rendered content, then the rendered excerpt, then the raw markup.
+    static func snippet(_ obj: [String: JSONValue], limit: Int = 140) -> String {
+        func rendered(_ key: String) -> String? { obj[key]?.objectValue?["rendered"]?.stringValue ?? obj[key]?.stringValue }
+        let sources = [rendered("content"), rendered("excerpt"), obj["content"]?.rawString]
+        for source in sources.compactMap({ $0 }) {
+            // Comments, scripts and styles go entirely; other tags become spaces so paragraphs don't run together.
+            let stripped = source
+                .replacingOccurrences(of: "<!--[\\s\\S]*?-->", with: " ", options: .regularExpression)
+                .replacingOccurrences(of: "<(script|style)[^>]*>[\\s\\S]*?</\\1>", with: " ", options: [.regularExpression, .caseInsensitive])
+                .replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
+            let text = HTMLText.plain(stripped)
+                .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { continue }
+            return text.count > limit ? String(text.prefix(limit)).trimmingCharacters(in: .whitespaces) + "…" : text
+        }
+        return ""
     }
 
     static func media(_ json: JSONValue) throws -> RemoteMedia {

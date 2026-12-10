@@ -37,7 +37,7 @@ struct DraftsView: View {
                     section("Scheduled", empty: "", isEmpty: false) {
                         ForEach(store.scheduledPosts) { post in
                             HoverRow(action: { store.openRemote(post) }) {
-                                row(symbol: "clock", title: post.title.isEmpty ? post.excerpt : post.title,
+                                row(symbol: "clock", title: post.listTitle,
                                     detail: post.date.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "", trailing: nil)
                             }
                             .contextMenu { Button("Publish now") { store.publishNow(post) } }
@@ -49,7 +49,7 @@ struct DraftsView: View {
                     ForEach(store.recentPosts) { post in
                         let canTrash = ["draft", "pending"].contains(post.status)
                         TrashableRow(trashHelp: canTrash ? "Move to Trash" : nil, onOpen: { store.openRemote(post) }, onTrash: { store.trash(post) }) { _ in
-                            row(symbol: post.format.symbol, title: post.title.isEmpty ? (post.excerpt.isEmpty ? "Untitled" : post.excerpt) : post.title,
+                            row(symbol: post.format.symbol, title: post.listTitle,
                                 detail: [post.status == "publish" ? nil : post.status.capitalized, post.date.map { $0.formatted(.relative(presentation: .named)) }].compactMap { $0 }.joined(separator: " · "),
                                 trailing: nil)
                         }

@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Move a draft you don't want to the trash. Hover a draft in Drafts and click the trash button, use its right-click menu, or click the trash button at the top of the composer. A draft that's also on your site goes to the site's trash; one that's only on this Mac is deleted. Undo is offered for a few seconds, and nothing is removed until then. A post that's already published is never trashed: the button discards your unsent edits instead.
 
+### Fixed
+
+- Posts without a title in Drafts' "Recent on" list now show the start of their text instead of "Untitled".
+
 ### Changed
 
 - The website, its blog, and the WordPress.com sign-in service moved out of this repo into [notchpress-site](https://github.com/dhanson-wp/notchpress-site). Nothing changes for the app: it still signs in through https://notchpress.space.fast.
