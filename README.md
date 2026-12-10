@@ -74,7 +74,7 @@ xattr -dr com.apple.quarantine /Applications/NotchPress.app
 
 Every release comes with SHA-256 checksums so you can check your download, and the [changelog](CHANGELOG.md) says what's new. You can also [build it from source](#building-from-source); it takes one command.
 
-The download connects to your site by its address, which works with any WordPress site, WordPress.com included. Signing in with a WordPress.com account is only in builds you make yourself for now; [here's why](#wordpresscom-sign-in).
+In NotchPress 0.5.0 or later, open **Settings → Sites** to sign in with WordPress.com, which also lets you follow blogs in the Reader. You can still connect directly by site address, including to a self-hosted site.
 
 ## Usage
 
@@ -144,7 +144,7 @@ swift test --scratch-path ~/Library/Developer/NotchPress/build
 
 ### WordPress.com sign-in
 
-Connecting by site address needs no setup. Signing in with a WordPress.com account does, because it requires an app secret that can't live in a public repo. To turn it on in your own build, [register a free WordPress.com app](https://developer.wordpress.com/apps/) and put its values in a `Secrets.local.json` file next to `build.sh` (git ignores it):
+Connecting by site address needs no setup. Signing in with a WordPress.com account in your own build does, because it requires an app secret that can't live in a public repo. To turn it on in your own build, [register a free WordPress.com app](https://developer.wordpress.com/apps/) and put its values in a `Secrets.local.json` file next to `build.sh` (git ignores it):
 
 ```json
 {
