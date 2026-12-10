@@ -31,6 +31,8 @@ enum Snapshot {
         var hoverPeek = false
         /// Anything else the scene needs, run after the demo store is made.
         var configure: ((AppStore) -> Void)?
+        /// Puts a post that's already published in the composer, as when it's opened from the recent posts list.
+        var livePost = false
     }
 
     /// The Drafts list with a couple of drafts on this Mac and a few posts on the site.
@@ -67,6 +69,7 @@ enum Snapshot {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let scenes = [
             Scene(name: "status", format: .status, height: 300),
+            Scene(name: "editing-published", format: .status, height: 360, livePost: true),
             Scene(name: "link", format: .link, height: 400),
             Scene(name: "quote", format: .quote, height: 330),
             Scene(name: "publish-options", format: .status, options: true, height: 600),
@@ -114,6 +117,13 @@ enum Snapshot {
                 }
             }
             scene.configure?(store)
+            if scene.livePost {
+                store.draft.remoteID = 7558
+                store.draft.remoteLink = URL(string: "https://fieldnotes.blog/7558-2/")
+                store.draft.remoteStatus = "publish"
+                store.draft.sync = .synced
+                store.draft.origin = "site"
+            }
             if let demo = scene.follow { store.follow.load(demo); store.route = .follow }
             if scene.followHint { store.follow.hintURL = URL(string: "https://crixu.blog/") }
             let linkHost = scene.linkHost

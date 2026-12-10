@@ -216,8 +216,10 @@ extension AppStore {
             guard draft.id == d.id else { return }
             if !keepLocal {
                 let format = draft.format
+                cancelPendingSave()
                 draft = Draft(siteID: site.id, format: format)
                 showOptions = false
+                aiTitleIdeas = []; aiTagIdeas = []
             }
             publish = .idle
             notch?.close()
@@ -266,6 +268,7 @@ extension AppStore {
             async let recent = try? client.posts(statuses: ["publish", "draft", "private", "pending"], perPage: 12, search: nil)
             async let scheduled = try? client.posts(statuses: ["future"], perPage: 10, search: nil)
             let (r, s) = await (recent, scheduled)
+            refreshRemoteStatus(from: (r ?? []) + (s ?? []), site: site)
             withAnimation(Motion.resize) {
                 if let r { recentPosts = r }
                 if let s { scheduledPosts = s.sorted { ($0.date ?? .distantFuture) < ($1.date ?? .distantFuture) } }
@@ -273,10 +276,31 @@ extension AppStore {
         }
     }
 
+    /// Keeps what NotchPress knows about its posts in step with the site. A post saved here as a draft
+    /// and then published from the block editor becomes a published post, so the composer says so
+    /// and offers a new post instead of quietly updating it.
+    func refreshRemoteStatus(from posts: [RemotePost], site: Site) {
+        let status = Dictionary(posts.map { ($0.id, $0.status) }, uniquingKeysWith: { a, _ in a })
+        for i in drafts.indices where drafts[i].siteID == site.id {
+            guard let id = drafts[i].remoteID, let now = status[id], drafts[i].remoteStatus != now else { continue }
+            drafts[i].remoteStatus = now
+            persistence.save(drafts[i])
+        }
+        if draft.siteID == site.id, let id = draft.remoteID, let now = status[id], draft.remoteStatus != now {
+            draft.remoteStatus = now
+        }
+    }
+
     /// Reopens a post from the site in the composer, when its content is something NotchPress can edit safely.
     func openRemote(_ post: RemotePost) {
         guard let site else { return }
-        if let existing = drafts.first(where: { $0.remoteID == post.id && $0.siteID == site.id }) { open(existing); return }
+        if let existing = drafts.first(where: { $0.remoteID == post.id && $0.siteID == site.id }) {
+            // Edits not sent yet are the person's work: pick up where they left off.
+            if existing.sync != .synced { open(existing); return }
+            // An untouched copy may be older than the site's: read the post again instead.
+            persistence.delete(existing)
+            drafts.removeAll { $0.id == existing.id }
+        }
         let result = BlockReader.read(post.rawContent, format: post.format)
         guard result.isLossless else {
             say("This post uses blocks NotchPress can't edit safely. Opening it in the block editor.")

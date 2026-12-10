@@ -60,6 +60,8 @@ struct ComposerView: View {
 
             if store.approvalDraftID == store.draft.id {
                 ApprovalBanner(store: store).padding(.horizontal, 16).padding(.bottom, 10).transition(.notchSwap)
+            } else if store.draft.isLiveOnSite, store.draft.sync != .local {
+                LivePostBanner(store: store).padding(.horizontal, 16).padding(.bottom, 10).transition(.notchSwap)
             }
 
             // Everything between the format row and the bottom row scrolls as one, so a long post
