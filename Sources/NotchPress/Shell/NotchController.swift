@@ -31,6 +31,8 @@ final class NotchController {
     /// Called after the notch finishes opening by hotkey or command, to focus the editor.
     var onOpened: ((NotchModel.OpenReason) -> Void)?
     var onClosed: (() -> Void)?
+    /// Called just before the notch opens from closed or peeking, so the composer can get ready.
+    var onWillOpen: (() -> Void)?
     /// Which displays to show on and how. Call `displaysChanged()` after it changes.
     var displayPreferences: () -> DisplayPreferences = { DisplayPreferences(showOn: .builtIn) }
     /// The menu bar icon's frame on screen, for displays where the notch opens from the menu bar.
@@ -69,6 +71,7 @@ final class NotchController {
             return
         }
         if model.phase == .collapsed { placement = nil }
+        onWillOpen?()
         model.reason = reason
         let passive = reason == .hover || reason == .drag || reason == .notice
         model.engaged = !passive

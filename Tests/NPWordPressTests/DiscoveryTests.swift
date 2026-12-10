@@ -205,11 +205,33 @@ enum DiscoveryJSON {
         #expect(p.title == "Raw & title")
         #expect(p.rawContent == "<!-- wp:paragraph -->")
         #expect(p.excerpt == "")
+        // Nothing in the content, so the list falls back to the rendered excerpt.
+        #expect(p.snippet == "Auto")
+        #expect(p.listTitle == "Raw & title")
         #expect(p.date == Date(timeIntervalSince1970: 1_798_126_200))
         #expect(p.sticky)
         #expect(p.featuredMediaID == nil)
         #expect(p.termIDs == ["category": [3, 4], "place": [9]])
         #expect(p.meta["mood"]?.stringValue == "ok")
+    }
+
+    @Test func untitledPostsShowTheirText() throws {
+        let p = try post(#"""
+        {"id":7,"status":"draft","format":"status","title":{"raw":"","rendered":""},
+         "content":{"raw":"<!-- wp:paragraph -->\n<p>Sometimes you want to delete a post.</p>\n<!-- /wp:paragraph -->",
+                    "rendered":"\n<p>Sometimes you want to delete a post.</p>\n<p>This is one &amp; done.</p><style>.x{}</style>"},
+         "excerpt":{"raw":"","rendered":""}}
+        """#)
+        #expect(p.title == "")
+        #expect(p.snippet == "Sometimes you want to delete a post. This is one & done.")
+        #expect(p.listTitle == p.snippet)
+
+        let long = try post(#"{"id":8,"status":"publish","content":{"rendered":"<p>\#(String(repeating: "word ", count: 60))</p>"}}"#)
+        #expect(long.snippet.hasSuffix("…"))
+        #expect(long.snippet.count <= 141)
+
+        let empty = try post(#"{"id":9,"status":"publish","content":{"rendered":"<figure><img src=\"x.jpg\"></figure>"}}"#)
+        #expect(empty.listTitle == "Untitled")
     }
 
     @Test func viewContextAndPlainStrings() throws {

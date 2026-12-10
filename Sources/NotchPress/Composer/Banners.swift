@@ -1,3 +1,5 @@
+import AppKit
+import NPCore
 import SwiftUI
 
 /// Shown when a screenshot tool hands over a capture: start a post with it, or add it to the one in progress.
@@ -63,5 +65,40 @@ struct ApprovalBanner: View {
         }
         .padding(10)
         .background(Theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+/// Shown while the composer holds a post that's already live on the site, so it's clear that sending
+/// changes that post, and a fresh post is one click away.
+struct LivePostBanner: View {
+    @Bindable var store: AppStore
+
+    private var heading: String {
+        switch store.draft.remoteStatus {
+        case "future": "Editing a scheduled post"
+        case "private": "Editing a private post"
+        default: "Editing a published post"
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "pencil.circle.fill").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.textSecondary)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(heading).font(Theme.font(13, .semibold)).foregroundStyle(Theme.text)
+                Text("Sending updates it on \(store.site?.host ?? "your site").").font(Theme.font(11)).foregroundStyle(Theme.textTertiary).lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if let link = store.draft.remoteLink {
+                PillButton(title: "View") { NSWorkspace.shared.open(link) }
+                    .help(link.absoluteString)
+            }
+            PillButton(title: "New post", symbol: "square.and.pencil", kind: .primary) { store.newDraft(format: store.settings.defaultFormat) }
+                .disabled(store.publish.isWorking)
+                .help("Leave this post as it is and start a new one")
+        }
+        .padding(10)
+        .background(Theme.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .contain)
     }
 }

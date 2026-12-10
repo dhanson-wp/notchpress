@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notch.statusItemFrame = { [weak self] in self?.statusItem?.button?.window?.frame }
         notch.onOpened = { _ in store.focusToken += 1 }
         notch.onClosed = { store.flushSave() }
+        notch.onWillOpen = { store.prepareComposerForOpen() }
 
         notch.install(root: NotchRootView(
             model: notch.model, expandedWidth: 640,
@@ -139,6 +140,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        // A local draft in the undo window goes now. One on the site stays until the next trash, since the app can't wait for the site here.
+        store.commitPendingTrash()
         store.flushSave()
         mcp.stop(store: store)
     }

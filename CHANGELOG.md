@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-10
+
+Link text as you write, trash drafts you don't need, and a notch that won't quietly edit a post you already published.
+
+### Added
+
+- Move a draft you don't want to the trash. Hover a draft in Drafts and click the trash button, use its right-click menu, or click the trash button at the top of the composer. A draft that's also on your site goes to the site's trash; one that's only on this Mac is deleted. Undo is offered for a few seconds, and nothing is removed until then. A post that's already published is never trashed: the button discards your unsent edits instead.
+- Link text in a post. Select words and press Command-K, click the Link button that appears by the selection, or right-click and choose "Add Link…", then paste or type the address. Pasting a web address over selected text links it in one step. Links show in blue while you write and publish as regular links. Put the cursor in a link and press Command-K to change or remove it.
+
+### Fixed
+
+- Posts without a title in Drafts' "Recent on" list now show the start of their text instead of "Untitled".
+- A post opened from the recent posts list no longer lingers in the composer. If the notch opens and finds a published post that has sat there untouched for more than 10 minutes, it starts a new post instead, so the next thing you type can't update that post by mistake. Edits you haven't sent are kept.
+- While the composer holds a post that's already live, a banner says so ("Editing a published post"), with View and New post buttons.
+- A post saved as a draft from the notch and then published on the site is now known as published the next time the post list loads.
+- Opening a post from the list reads it fresh from the site, unless you have unsent edits to it, so an old copy can't overwrite changes made elsewhere.
+
 ### Changed
 
 - The website, its blog, and the WordPress.com sign-in service moved out of this repo into [notchpress-site](https://github.com/dhanson-wp/notchpress-site). Nothing changes for the app: it still signs in through https://notchpress.space.fast.
@@ -106,7 +123,8 @@ The first version you can download: a WordPress composer that drops down from yo
 - A built-in MCP server, so Claude, ChatGPT, Cursor, and other MCP apps can draft posts for you to review.
 - `notchpress://` links for Raycast, Alfred, Shortcuts, and screenshot tools.
 
-[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/dhanson-wp/notchpress/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/dhanson-wp/notchpress/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/dhanson-wp/notchpress/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/dhanson-wp/notchpress/compare/v0.2.0...v0.3.0

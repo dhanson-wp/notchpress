@@ -66,6 +66,8 @@ final class AppStore {
     var aiTagIdeas: [String] = []
     /// A short notice shown at the bottom of the composer.
     var notice: Notice?
+    /// The draft just put in the trash, while Undo is still offered.
+    var pendingTrash: PendingTrash?
     /// A draft created by an AI app that is waiting for the person to approve publishing.
     var approvalDraftID: UUID?
     var linkPreviewLoading = false
@@ -100,6 +102,11 @@ final class AppStore {
     /// Drafts that went out and must not be saved again by a late autosave.
     @ObservationIgnored var finished: Set<UUID> = []
     @ObservationIgnored var retrying = false
+    @ObservationIgnored var trashWork: DispatchWorkItem?
+    /// Snapshots only: the draft row drawn as if the pointer were over it.
+    @ObservationIgnored var snapshotHoverID: UUID?
+    /// When a saved draft or a post from the site was last put in the composer.
+    @ObservationIgnored var composerLoadedAt = Date.distantPast
 
     @ObservationIgnored var notch: NotchController?
     @ObservationIgnored private var saveWork: DispatchWorkItem?
@@ -188,8 +195,37 @@ final class AppStore {
         focusToken += 1
     }
 
+    /// How long a published post can sit untouched in the composer before the notch opens on a fresh post instead.
+    static let stalePostInterval: TimeInterval = 10 * 60
+
+    /// Called as the notch opens from closed. A post that already went out never comes back as the
+    /// thing being written: if the composer still holds one (the reset after sending was missed, or a
+    /// published post was opened and left alone), the notch opens on a fresh post instead.
+    /// A post with edits that haven't been sent is kept, so nothing typed is lost.
+    func prepareComposerForOpen(now: Date = Date()) {
+        guard route != .welcome, !publish.isWorking, !sending.contains(draft.id) else { return }
+        if finished.contains(draft.id) { resetComposer(); return }
+        let lastTouched = max(draft.updatedAt, composerLoadedAt)
+        if draft.isLiveOnSite, draft.sync == .synced, now.timeIntervalSince(lastTouched) > Self.stalePostInterval {
+            resetComposer()
+        }
+    }
+
+    /// Replaces the post in the composer with a fresh one in the person's default format.
+    /// Unlike `newDraft`, the old post isn't saved again: it's already on the site.
+    func resetComposer() {
+        cancelPendingSave()
+        draft = makeDraft(format: nil)
+        activeGallery = 0
+        showOptions = false
+        publish = .idle
+        approvalDraftID = nil
+        aiTitleIdeas = []; aiTagIdeas = []
+    }
+
     func open(_ saved: Draft) {
         flushSave()
+        composerLoadedAt = Date()
         withAnimation(Motion.resize) {
             draft = saved
             activeGallery = saved.media.compactMap(\.gallery).max() ?? 0
@@ -198,12 +234,6 @@ final class AppStore {
             route = .composer
         }
         focusToken += 1
-    }
-
-    func delete(_ target: Draft) {
-        persistence.delete(target)
-        withAnimation(Motion.resize) { drafts.removeAll { $0.id == target.id } }
-        if draft.id == target.id { draft = makeDraft(format: nil) }
     }
 
     /// Call after any edit. Saves to disk shortly after typing stops.

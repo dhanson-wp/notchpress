@@ -29,6 +29,43 @@ enum Snapshot {
         var followHint = false
         /// Shows the notch as it swells when the pointer arrives, before it opens.
         var hoverPeek = false
+        /// Anything else the scene needs, run after the demo store is made.
+        var configure: ((AppStore) -> Void)?
+        /// Puts a post that's already published in the composer, as when it's opened from the recent posts list.
+        var livePost = false
+        /// Text for the post.
+        var body: String?
+        /// Selects this text in the post, to show the Link button.
+        var select: String?
+        /// Opens the link field for the selection with this address typed in.
+        var linkURL: String?
+    }
+
+    /// The Drafts list with a couple of drafts on this Mac and a few posts on the site.
+    private static func fillDrafts(_ store: AppStore, hoverFirst: Bool = false, trashed: Bool = false) {
+        let siteID = store.sites.first?.id
+        var first = Draft(siteID: siteID, format: .status)
+        first.body = "Sometimes you want to delete a post. This is one of them."
+        first.updatedAt = Date().addingTimeInterval(-20)
+        var second = Draft(siteID: siteID, format: .link)
+        second.linkURL = URL(string: "https://wordpress.org/news/")
+        second.body = "Worth reading if you build block themes."
+        second.updatedAt = Date().addingTimeInterval(-660)
+        store.drafts = trashed ? [second] : [first, second]
+        store.recentPosts = demoRecentPosts()
+        if hoverFirst { store.snapshotHoverID = first.id }
+        if trashed { store.pendingTrash = PendingTrash(item: .draft(first)) }
+        store.route = .drafts
+    }
+
+    /// Posts on the demo site. None has a title, like most status and image posts.
+    static func demoRecentPosts() -> [RemotePost] {
+        [
+            RemotePost(id: 41, status: "draft", format: .status, date: Date().addingTimeInterval(-25)),
+            RemotePost(id: 40, status: "publish", format: .status, date: Date().addingTimeInterval(-600)),
+            RemotePost(id: 39, status: "publish", format: .video, date: Date().addingTimeInterval(-16 * 3600)),
+            RemotePost(id: 38, status: "publish", format: .image, date: Date().addingTimeInterval(-19 * 3600)),
+        ]
     }
 
     private static var windows: [NSWindow] = []
@@ -38,6 +75,7 @@ enum Snapshot {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let scenes = [
             Scene(name: "status", format: .status, height: 300),
+            Scene(name: "editing-published", format: .status, height: 360, livePost: true),
             Scene(name: "link", format: .link, height: 400),
             Scene(name: "quote", format: .quote, height: 330),
             Scene(name: "publish-options", format: .status, options: true, height: 600),
@@ -58,6 +96,20 @@ enum Snapshot {
             Scene(name: "follow-drop-zone", format: .status, height: 190, dropTarget: .follow, linkHost: "crixu.blog"),
             Scene(name: "follow-button", format: .status, height: 300, followHint: true),
             Scene(name: "follow-hover-peek", format: .status, height: 96, followHint: true, hoverPeek: true),
+            Scene(name: "composer-trash", format: .status, height: 300),
+            Scene(name: "composer-trash-undo", format: .status, height: 300, configure: { store in
+                let gone = store.draft
+                store.draft = Draft(siteID: gone.siteID, format: .status)
+                store.pendingTrash = PendingTrash(item: .draft(gone), wasInComposer: true)
+            }),
+            Scene(name: "drafts-trash-hover", format: .status, height: 420, configure: { fillDrafts($0, hoverFirst: true) }),
+            Scene(name: "drafts-trash-undo", format: .status, height: 420, configure: { fillDrafts($0, trashed: true) }),
+            Scene(name: "links-in-post", format: .status, height: 300,
+                  body: "Spent the morning with [the new notch app](https://notchpress.space.fast) and wrote up [my first impressions](https://derekhanson.blog/notes)."),
+            Scene(name: "link-button", format: .status, height: 300,
+                  body: "Spent the morning with the new notch app and wrote up my first impressions.", select: "the new notch app"),
+            Scene(name: "link-field", format: .status, height: 340,
+                  body: "Spent the morning with the new notch app and wrote up my first impressions.", select: "the new notch app", linkURL: "https://notchpress.space.fast"),
         ]
         var remaining = scenes.count
         for scene in scenes {
@@ -76,6 +128,15 @@ enum Snapshot {
                     store.sites = [site]
                 }
             }
+            scene.configure?(store)
+            if scene.livePost {
+                store.draft.remoteID = 7558
+                store.draft.remoteLink = URL(string: "https://fieldnotes.blog/7558-2/")
+                store.draft.remoteStatus = "publish"
+                store.draft.sync = .synced
+                store.draft.origin = "site"
+            }
+            if let body = scene.body { store.draft.body = body }
             if let demo = scene.follow { store.follow.load(demo); store.route = .follow }
             if scene.followHint { store.follow.hintURL = URL(string: "https://crixu.blog/") }
             let linkHost = scene.linkHost
@@ -103,7 +164,16 @@ enum Snapshot {
             window.contentView = host
             window.orderBack(nil)
             windows.append(window)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            if let select = scene.select {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    guard let tv = textView(in: host) else { return }
+                    window.makeFirstResponder(tv)
+                    tv.setSelectedRange((tv.string as NSString).range(of: select))
+                    tv.updateLinkButton()
+                    if let url = scene.linkURL { tv.links?.begin(); tv.links?.url = url }
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (scene.select == nil ? 1.2 : 1.6)) {
                 host.layoutSubtreeIfNeeded()
                 if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
                     host.cacheDisplay(in: host.bounds, to: rep)
@@ -113,5 +183,11 @@ enum Snapshot {
                 if remaining == 0 { exit(0) }
             }
         }
+    }
+
+    private static func textView(in view: NSView) -> NotchTextView? {
+        if let tv = view as? NotchTextView { return tv }
+        for sub in view.subviews { if let tv = textView(in: sub) { return tv } }
+        return nil
     }
 }

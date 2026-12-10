@@ -62,6 +62,8 @@ struct Chip: View {
 /// A row that highlights on hover, for lists inside the notch.
 struct HoverRow<Content: View>: View {
     var action: () -> Void
+    /// Draws the row as hovered, for snapshots.
+    var forceHover = false
     @ViewBuilder var content: () -> Content
     @State private var hovering = false
     var body: some View {
@@ -70,7 +72,7 @@ struct HoverRow<Content: View>: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(hovering ? Theme.fillHover : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(hovering || forceHover ? Theme.fillHover : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(PressableStyle(scale: 0.985))
@@ -226,5 +228,50 @@ struct Shimmer: View {
                 withAnimation(Motion.shimmer) { sweep = 1 }
             }
             .accessibilityHidden(true)
+    }
+}
+
+/// Says a draft just went to the trash, with Undo while it can still come back.
+struct TrashUndoBar: View {
+    @Bindable var store: AppStore
+    var pending: PendingTrash
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "trash").font(.system(size: 11.5, weight: .medium)).foregroundStyle(Theme.textSecondary)
+            Text(pending.label).font(Theme.font(12, .medium)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+            Button("Undo") { store.undoTrash() }
+                .buttonStyle(.plain)
+                .font(Theme.font(12, .semibold))
+                .foregroundStyle(Theme.accentBright)
+                .help("Put it back")
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAction(named: "Undo") { store.undoTrash() }
+    }
+}
+
+/// A list row with a trash button that shows on hover, so deleting doesn't depend on finding the context menu.
+struct TrashableRow<Content: View>: View {
+    var trashHelp: String?
+    /// Draws the row as hovered, for snapshots.
+    var forceHover = false
+    var onOpen: () -> Void
+    var onTrash: () -> Void
+    /// Gets whether the row is hovered, so it can clear room for the button.
+    @ViewBuilder var content: (Bool) -> Content
+    @State private var hovering = false
+
+    var body: some View {
+        HoverRow(action: onOpen, forceHover: forceHover) { content((hovering || forceHover) && trashHelp != nil) }
+            .overlay(alignment: .trailing) {
+                if let trashHelp, hovering || forceHover {
+                    IconButton(symbol: "trash", help: trashHelp, size: 24, action: onTrash)
+                        .padding(.trailing, 6)
+                        .transition(.opacity)
+                }
+            }
+            .onHover { hovering = $0 }
+            .animation(Motion.micro, value: hovering)
     }
 }
