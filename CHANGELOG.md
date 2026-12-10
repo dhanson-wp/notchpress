@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-10
+
+Link text as you write, trash drafts you don't need, and a notch that won't quietly edit a post you already published.
+
 ### Added
 
 - Move a draft you don't want to the trash. Hover a draft in Drafts and click the trash button, use its right-click menu, or click the trash button at the top of the composer. A draft that's also on your site goes to the site's trash; one that's only on this Mac is deleted. Undo is offered for a few seconds, and nothing is removed until then. A post that's already published is never trashed: the button discards your unsent edits instead.
@@ -119,7 +123,8 @@ The first version you can download: a WordPress composer that drops down from yo
 - A built-in MCP server, so Claude, ChatGPT, Cursor, and other MCP apps can draft posts for you to review.
 - `notchpress://` links for Raycast, Alfred, Shortcuts, and screenshot tools.
 
-[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/dhanson-wp/notchpress/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/dhanson-wp/notchpress/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/dhanson-wp/notchpress/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/dhanson-wp/notchpress/compare/v0.2.0...v0.3.0
