@@ -83,7 +83,7 @@ struct HoverRow<Content: View>: View {
 
 /// A capsule button with a filled or quiet look.
 struct PillButton: View {
-    enum Kind { case primary, quiet }
+    enum Kind { case primary, quiet, danger }
     var title: String
     var symbol: String?
     var kind: Kind = .quiet
@@ -102,7 +102,7 @@ struct PillButton: View {
                 }
                 Text(title).font(Theme.font(13, .semibold))
             }
-            .foregroundStyle(kind == .primary ? .white : Theme.text)
+            .foregroundStyle(kind == .quiet ? Theme.text : .white)
             .padding(.horizontal, 14)
             .frame(height: 30)
             .background(background, in: Capsule())
@@ -118,6 +118,7 @@ struct PillButton: View {
         switch kind {
         case .primary: hovering && enabled ? Theme.accentBright.opacity(0.9) : Theme.accent
         case .quiet: hovering && enabled ? Theme.fillStrong : Theme.fill
+        case .danger: Color(red: 0.86, green: 0.22, blue: 0.20).opacity(hovering && enabled ? 1 : 0.88)
         }
     }
 }
@@ -252,26 +253,97 @@ struct TrashUndoBar: View {
 }
 
 /// A list row with a trash button that shows on hover, so deleting doesn't depend on finding the context menu.
+/// A post readers can see also gets a button that opens it on the site.
 struct TrashableRow<Content: View>: View {
     var trashHelp: String?
+    /// Where the post can be seen on the site, for live posts.
+    var viewLink: URL? = nil
+    var viewHelp = "View on the site"
     /// Draws the row as hovered, for snapshots.
     var forceHover = false
     var onOpen: () -> Void
     var onTrash: () -> Void
-    /// Gets whether the row is hovered, so it can clear room for the button.
+    /// Gets whether the trash button is showing, so the row can clear room for it.
     @ViewBuilder var content: (Bool) -> Content
     @State private var hovering = false
 
     var body: some View {
-        HoverRow(action: onOpen, forceHover: forceHover) { content((hovering || forceHover) && trashHelp != nil) }
-            .overlay(alignment: .trailing) {
-                if let trashHelp, hovering || forceHover {
+        let showTrash = (hovering || forceHover) && trashHelp != nil
+        HoverRow(action: onOpen, forceHover: forceHover) {
+            content(showTrash)
+                .padding(.trailing, (viewLink == nil ? 0 : 22) + (showTrash ? 22 : 0))
+        }
+        .overlay(alignment: .trailing) {
+            // Trash comes in to the left of View, so View stays in the same column on every row.
+            HStack(spacing: 0) {
+                if let trashHelp, showTrash {
                     IconButton(symbol: "trash", help: trashHelp, size: 24, action: onTrash)
-                        .padding(.trailing, 6)
                         .transition(.opacity)
                 }
+                if let viewLink {
+                    IconButton(symbol: "arrow.up.right.square", help: viewHelp, size: 24) { NSWorkspace.shared.open(viewLink) }
+                }
             }
-            .onHover { hovering = $0 }
-            .animation(Motion.micro, value: hovering)
+            .padding(.trailing, 6)
+        }
+        .onHover { hovering = $0 }
+        .animation(Motion.micro, value: hovering)
+    }
+}
+
+/// Asks before a post readers can see is deleted. Shown when the site says the post is live,
+/// whatever NotchPress thought before. Nothing happens on the site until a button is picked.
+struct TrashConfirmationCard: View {
+    @Bindable var store: AppStore
+    var confirmation: TrashConfirmation
+
+    private var title: String {
+        let t = confirmation.post.listTitle
+        return t.count > 60 ? String(t.prefix(60)) + "…" : t
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.warning)
+                    .padding(.top, 1)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(confirmation.headline).font(Theme.font(13, .semibold)).foregroundStyle(Theme.text)
+                    Text(confirmation.post.status == "future"
+                         ? "“\(title)” is scheduled. Moving it to the trash means it won't go out."
+                         : "“\(title)” is on your site. Moving it to the trash takes it down.")
+                        .font(Theme.font(11)).foregroundStyle(Theme.textSecondary).lineLimit(2)
+                }
+                Spacer(minLength: 8)
+                if let link = confirmation.post.link, confirmation.post.status != "future" {
+                    IconButton(symbol: "arrow.up.right.square", help: "View on \(confirmation.host)", size: 24) { NSWorkspace.shared.open(link) }
+                }
+            }
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                PillButton(title: "Cancel") { store.cancelTrashConfirmation() }
+                if confirmation.hasLocalCopy {
+                    PillButton(title: "Remove from NotchPress", kind: .primary) { store.confirmTrashKeepingPost() }
+                        .help("Keep the post on \(confirmation.host) and clear the copy here")
+                }
+                PillButton(title: "Move post to Trash", symbol: "trash", kind: .danger) { store.confirmTrashLivePost() }
+                    .help("Take it off \(confirmation.host). It can be restored from the site's trash for 30 days.")
+            }
+        }
+        .padding(12)
+        .background(Theme.warning.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.warning.opacity(0.25)))
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// Shown for the moment the site is asked whether a post is live, before anything is deleted.
+struct TrashCheckingRow: View {
+    var host: String
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small).scaleEffect(0.7).frame(width: 12, height: 12)
+            Text("Checking \(host)…").font(Theme.font(12, .medium)).foregroundStyle(Theme.textSecondary)
+        }
     }
 }

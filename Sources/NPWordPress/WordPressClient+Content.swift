@@ -37,6 +37,27 @@ extension WordPressClient {
         return items.compactMap { try? Mapping.post($0, site: site) }
     }
 
+    /// The posts with these ids as the site has them now, whatever their status, the trash included.
+    /// Ids the site no longer has are left out.
+    public func posts(ids: [Int]) async throws -> [RemotePost] {
+        let unique = Array(Set(ids)).sorted()
+        guard !unique.isEmpty else { return [] }
+        var found: [RemotePost] = []
+        for start in stride(from: 0, to: unique.count, by: 100) {
+            let chunk = unique[start..<min(start + 100, unique.count)]
+            let query = [
+                URLQueryItem(name: "context", value: "edit"),
+                URLQueryItem(name: "include", value: chunk.map(String.init).joined(separator: ",")),
+                URLQueryItem(name: "status", value: "publish,future,draft,pending,private,trash"),
+                URLQueryItem(name: "per_page", value: String(chunk.count)),
+            ]
+            let json = try await send("GET", "wp/v2", "posts", query: query)
+            guard let items = json.arrayValue else { throw WordPressError.unexpectedResponse(detail: "a post list that isn't a list") }
+            found += items.compactMap { try? Mapping.post($0, site: site) }
+        }
+        return found
+    }
+
     /// Moves a post to the trash. It can be restored from the site's admin.
     public func trashPost(id: Int) async throws {
         _ = try await send("DELETE", "wp/v2", "posts/\(id)")

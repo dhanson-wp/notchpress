@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Drafts shows where each post lives: "Only on this Mac", "Draft on site", "Published", "Scheduled", with a green dot on posts readers can see. The composer's header says the same.
+- Live posts in Drafts and the recent posts list have a View button that opens the post on your site.
+- Published posts in the recent posts list can be deleted too, after a confirmation.
+
+### Fixed
+
+- Deleting a draft could move a live post to the site's trash, when the draft had been published from the block editor since NotchPress last looked. NotchPress now asks the site before deleting anything that's on it. If the post is published, scheduled or private, it asks first: remove only the copy in NotchPress (the post stays up), move the post to the trash, or cancel. If the site can't be reached, nothing is deleted.
+- Drafts published elsewhere no longer linger in the notch. Each time the notch opens or closes (at most every 30 seconds), NotchPress checks every post it has a copy of. Once a post is live and nothing typed here is newer than the site's version, the copy here clears. If that post is in the composer, it's marked and the next open starts a fresh post. Edits newer than the site's are kept.
+
 ## [0.6.0] - 2026-12-10
 
 Link text as you write, trash drafts you don't need, and a notch that won't quietly edit a post you already published.

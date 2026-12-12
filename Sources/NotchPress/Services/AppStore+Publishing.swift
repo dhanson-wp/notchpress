@@ -259,8 +259,14 @@ extension AppStore {
         }
     }
 
-    func loadPosts() {
+    /// How long the site's answer about NotchPress's posts is trusted before opening the notch asks again.
+    static let postsCheckInterval: TimeInterval = 30
+
+    /// Reads the recent and scheduled lists, and where every post with a copy on this Mac stands now.
+    /// `force: false` skips the request if the site was asked a moment ago.
+    func loadPosts(force: Bool = true) {
         guard let site, !postsLoading else { return }
+        if !force, Date().timeIntervalSince(postsCheckedAt) < Self.postsCheckInterval { return }
         postsLoading = true
         Task {
             defer { postsLoading = false }
@@ -268,7 +274,17 @@ extension AppStore {
             async let recent = try? client.posts(statuses: ["publish", "draft", "private", "pending"], perPage: 12, search: nil)
             async let scheduled = try? client.posts(statuses: ["future"], perPage: 10, search: nil)
             let (r, s) = await (recent, scheduled)
-            refreshRemoteStatus(from: (r ?? []) + (s ?? []), site: site)
+            var known = (r ?? []) + (s ?? [])
+            // Copies here of posts that aren't in those lists are looked up by id, so none is missed.
+            let mine = Set(drafts.filter { $0.siteID == site.id }.compactMap(\.remoteID) + (draft.siteID == site.id ? [draft.remoteID].compactMap { $0 } : []))
+            let missing = mine.subtracting(known.map(\.id))
+            var gone: Set<Int> = []
+            if !missing.isEmpty, let found = try? await currentPosts(Array(missing), on: site) {
+                known += found
+                gone = missing.subtracting(found.map(\.id))
+            }
+            if r != nil { postsCheckedAt = Date() }
+            noteSiteState(known, gone: gone, site: site, letGo: r != nil)
             withAnimation(Motion.resize) {
                 if let r { recentPosts = r }
                 if let s { scheduledPosts = s.sorted { ($0.date ?? .distantFuture) < ($1.date ?? .distantFuture) } }
@@ -276,18 +292,52 @@ extension AppStore {
         }
     }
 
+    /// Whether the copy of a post on this Mac has nothing left to offer: the site has the post live
+    /// (published, scheduled or private) and nothing typed here is newer than the site's last change.
+    /// That's the case for a draft started here and then published from the block editor.
+    static func siteHasMovedPast(_ d: Draft, site post: RemotePost) -> Bool {
+        guard post.isLive else { return false }
+        if d.sync == .synced { return true }
+        guard let modified = post.modified else { return false }
+        return modified >= d.updatedAt
+    }
+
     /// Keeps what NotchPress knows about its posts in step with the site. A post saved here as a draft
-    /// and then published from the block editor becomes a published post, so the composer says so
-    /// and offers a new post instead of quietly updating it.
-    func refreshRemoteStatus(from posts: [RemotePost], site: Site) {
-        let status = Dictionary(posts.map { ($0.id, $0.status) }, uniquingKeysWith: { a, _ in a })
-        for i in drafts.indices where drafts[i].siteID == site.id {
-            guard let id = drafts[i].remoteID, let now = status[id], drafts[i].remoteStatus != now else { continue }
-            drafts[i].remoteStatus = now
-            persistence.save(drafts[i])
+    /// and then published elsewhere is marked as published, and with `letGo` its copy here goes
+    /// (see `siteHasMovedPast`), as does an untouched copy of a post the site no longer has.
+    /// Copies with edits newer than the site's are kept, so nothing typed is lost.
+    func noteSiteState(_ posts: [RemotePost], gone: Set<Int>, site: Site, letGo: Bool) {
+        let byID = Dictionary(posts.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var dropped: [Draft] = []
+        for i in drafts.indices where drafts[i].siteID == site.id && drafts[i].id != draft.id {
+            guard let id = drafts[i].remoteID, !sending.contains(drafts[i].id) else { continue }
+            if let post = byID[id] {
+                if letGo, Self.siteHasMovedPast(drafts[i], site: post) { dropped.append(drafts[i]); continue }
+                if drafts[i].remoteStatus != post.status || (post.link != nil && drafts[i].remoteLink != post.link) {
+                    drafts[i].remoteStatus = post.status
+                    if let link = post.link { drafts[i].remoteLink = link }
+                    persistence.save(drafts[i])
+                }
+            } else if letGo, gone.contains(id), drafts[i].sync == .synced {
+                dropped.append(drafts[i])
+            }
         }
-        if draft.siteID == site.id, let id = draft.remoteID, let now = status[id], draft.remoteStatus != now {
-            draft.remoteStatus = now
+        if !dropped.isEmpty {
+            let ids = Set(dropped.map(\.id))
+            for d in dropped { persistence.delete(d) }
+            withAnimation(Motion.resize) { drafts.removeAll { ids.contains($0.id) } }
+        }
+        // The composer's post is never pulled out from under the person. It's marked, and the next
+        // time the notch opens it starts on a fresh post, unless it was edited after this.
+        if draft.siteID == site.id, let id = draft.remoteID, let post = byID[id], !sending.contains(draft.id) {
+            if draft.remoteStatus != post.status { draft.remoteStatus = post.status }
+            if let link = post.link, draft.remoteLink != link { draft.remoteLink = link }
+            if letGo, Self.siteHasMovedPast(draft, site: post) { superseded[draft.id] = draft.updatedAt }
+            if let i = drafts.firstIndex(where: { $0.id == draft.id }), drafts[i].remoteStatus != post.status {
+                drafts[i].remoteStatus = post.status
+                if let link = post.link { drafts[i].remoteLink = link }
+                persistence.save(drafts[i])
+            }
         }
     }
 

@@ -34,9 +34,128 @@ import Testing
 
         var live = onSite
         live.remoteStatus = "publish"
-        #expect(store.trashTitle(for: live) == nil)
+        #expect(store.trashTitle(for: live) == "Delete…")
         live.sync = .modified
-        #expect(store.trashTitle(for: live) == "Discard changes")
+        #expect(store.trashTitle(for: live) == "Delete…")
+
+        #expect(store.trashTitle(for: RemotePost(id: 1, status: "publish")) == "Delete…")
+        #expect(store.trashTitle(for: RemotePost(id: 1, status: "future")) == "Delete…")
+        #expect(store.trashTitle(for: RemotePost(id: 1, status: "draft")) == "Move to Trash")
+        #expect(store.trashTitle(for: RemotePost(id: 1, status: "trash")) == nil)
+    }
+
+    // MARK: Posts on a site
+
+    private func storeWithSite(answer: @escaping ([Int]) throws -> [RemotePost]) -> (AppStore, Site) {
+        let (store, _) = makeStore()
+        let site = Site(name: "Test", url: URL(string: "https://example.blog")!, kind: .selfHosted,
+                        apiRoot: URL(string: "https://example.blog/wp-json/"), username: "me",
+                        capabilities: SiteCapabilities(), capabilitiesUpdatedAt: Date())
+        store.sites = [site]
+        store.settings.selectedSiteID = site.id
+        store.lookUpPosts = { _, ids in try answer(ids) }
+        return (store, site)
+    }
+
+    private func settle(_ store: AppStore) async {
+        for _ in 0..<100 where store.trashChecking != nil { try? await Task.sleep(for: .milliseconds(10)) }
+        try? await Task.sleep(for: .milliseconds(10))
+    }
+
+    /// The case that lost a live post: a draft saved here, then published from the block editor.
+    /// NotchPress still thinks it's a draft, but the site is asked, and nothing is deleted without a yes.
+    @Test func publishedElsewhereAsksFirst() async {
+        let (store, site) = storeWithSite { _ in [RemotePost(id: 7606, link: URL(string: "https://example.blog/backlinks/"), status: "publish", title: "Backlinks")] }
+        var d = localDraft("Backlinks in WordPress Core")
+        d.siteID = site.id
+        d.remoteID = 7606
+        d.remoteStatus = "draft"
+        d.sync = .modified
+        store.store(d)
+        store.open(d)
+
+        store.trash(store.draft)
+        await settle(store)
+        #expect(store.trashConfirmation != nil)
+        #expect(store.pendingTrash == nil)
+        #expect(store.draft.id == d.id)
+        // What the site said is remembered.
+        #expect(store.draft.remoteStatus == "publish")
+
+        store.confirmTrashKeepingPost()
+        #expect(store.trashConfirmation == nil)
+        #expect(store.pendingTrash?.siteAction == .leaveOnSite)
+        #expect(store.pendingTrash?.label == "Removed from NotchPress")
+        #expect(store.draft.id != d.id)
+    }
+
+    @Test func confirmingTrashesTheLivePost() async {
+        let (store, site) = storeWithSite { _ in [RemotePost(id: 50, status: "publish")] }
+        var d = localDraft("live")
+        d.siteID = site.id
+        d.remoteID = 50
+        d.remoteStatus = "publish"
+        d.sync = .synced
+        store.store(d)
+        store.trash(d)
+        await settle(store)
+        store.confirmTrashLivePost()
+        #expect(store.pendingTrash?.siteAction == .trashLive)
+        #expect(store.pendingTrash?.label == "Post moved to the trash")
+    }
+
+    @Test func cancelKeepsEverything() async {
+        let (store, site) = storeWithSite { _ in [RemotePost(id: 50, status: "future")] }
+        var d = localDraft("scheduled")
+        d.siteID = site.id
+        d.remoteID = 50
+        store.store(d)
+        store.trash(d)
+        await settle(store)
+        #expect(store.trashConfirmation?.headline == "Scheduled on example.blog")
+        store.cancelTrashConfirmation()
+        #expect(store.trashConfirmation == nil)
+        #expect(store.drafts.map(\.id) == [d.id])
+    }
+
+    @Test func aDraftOnTheSiteGoesWithUndo() async {
+        let (store, site) = storeWithSite { _ in [RemotePost(id: 60, status: "draft")] }
+        var d = localDraft("still a draft")
+        d.siteID = site.id
+        d.remoteID = 60
+        d.remoteStatus = "draft"
+        store.store(d)
+        store.trash(d)
+        await settle(store)
+        #expect(store.trashConfirmation == nil)
+        #expect(store.pendingTrash?.siteAction == .trashIfStillDraft)
+        #expect(store.drafts.isEmpty)
+    }
+
+    @Test func whenTheSiteCantBeReachedNothingIsDeleted() async {
+        struct Offline: Error {}
+        let (store, site) = storeWithSite { _ in throw Offline() }
+        var d = localDraft("keep")
+        d.siteID = site.id
+        d.remoteID = 70
+        d.remoteStatus = "draft"
+        store.store(d)
+        store.trash(d)
+        await settle(store)
+        #expect(store.pendingTrash == nil)
+        #expect(store.trashConfirmation == nil)
+        #expect(store.drafts.map(\.id) == [d.id])
+        #expect(store.notice?.isError == true)
+    }
+
+    @Test func aRecentPostThatsLiveAsksFirst() async {
+        let (store, _) = storeWithSite { _ in [RemotePost(id: 80, status: "publish")] }
+        let post = RemotePost(id: 80, status: "publish")
+        store.recentPosts = [post]
+        store.trash(post)
+        await settle(store)
+        #expect(store.trashConfirmation?.hasLocalCopy == false)
+        #expect(store.recentPosts.count == 1)
     }
 
     @Test func trashThenUndoPutsTheDraftBack() {
