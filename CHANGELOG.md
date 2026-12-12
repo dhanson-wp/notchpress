@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-12
+
+A safety fix: NotchPress checks your site before deleting anything, so a post you published elsewhere can't be trashed by mistake.
+
 ### Added
 
 - Drafts shows where each post lives: "Only on this Mac", "Draft on site", "Published", "Scheduled", with a green dot on posts readers can see. The composer's header says the same.
@@ -134,7 +138,8 @@ The first version you can download: a WordPress composer that drops down from yo
 - A built-in MCP server, so Claude, ChatGPT, Cursor, and other MCP apps can draft posts for you to review.
 - `notchpress://` links for Raycast, Alfred, Shortcuts, and screenshot tools.
 
-[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/dhanson-wp/notchpress/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/dhanson-wp/notchpress/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/dhanson-wp/notchpress/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/dhanson-wp/notchpress/compare/v0.3.0...v0.4.0
