@@ -25,6 +25,9 @@ here=${0:A:h:h}
 name="NotchPress"
 version="${1:-}"
 [[ "$version" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || { echo "usage: tools/release.sh <version>, for example 0.1.0"; exit 1; }
+# The Help pages ship with the release (the website builds them from this tag), so they must
+# describe this version. docs-check stops on a page whose code changed but wasn't re-checked.
+zsh "$here/tools/docs-check" "$version" || { echo "Fix the Help pages in docs/help first (see above)."; exit 1; }
 
 dist="$HOME/Library/Developer/$name/dist"
 stage="$dist/stage"

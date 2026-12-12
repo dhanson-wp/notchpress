@@ -54,6 +54,15 @@ The README images are drawn offscreen, so they never include anyone's desktop:
 - **Plain language** in everything a person reads. Sentence case. No jargon in error messages: say what happened and what to do.
 - **No GPL code.** boring.notch and similar apps are design references only.
 
+## Help pages
+
+The user help at [notchpress.space.fast/docs](https://notchpress.space.fast/docs/) is written here, in [docs/help](docs/help), one Markdown file per task. The website builds it from the latest release tag, and it's also served as plain Markdown and in `llms.txt` for AI agents, so each page has to make sense on its own.
+
+- **Change a feature, change its page** in the same pull request, and link the page from your CHANGELOG line (`https://notchpress.space.fast/docs/<section>/<page>/`).
+- **Front matter:** `title`, `summary`, `section` (its folder), `order`, `since`, `verified` (the last version someone checked the page against), `covers` (the source files it describes), `aliases` (other words people search for), `related`.
+- **Screenshots** go in `docs/help/images` as compressed JPGs, around 200 KB, with alt text that says what they show.
+- **Check it:** `tools/docs-check` checks links, images and front matter. `tools/release.sh` runs `tools/docs-check <version>`, which also stops when a page's `covers` files changed since the last release and its `verified` wasn't bumped.
+
 ## Not here yet
 
 The Share menu extension and Shortcuts actions need an Xcode project (app extensions and App Intents metadata). Notarized releases, auto-update, and a Homebrew cask come with that.
