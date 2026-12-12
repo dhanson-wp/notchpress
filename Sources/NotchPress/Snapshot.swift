@@ -58,14 +58,57 @@ enum Snapshot {
         store.route = .drafts
     }
 
-    /// Posts on the demo site. None has a title, like most status and image posts.
+    /// Posts on the demo site. None has a title, like most status and image posts, so the list shows how each starts.
     static func demoRecentPosts() -> [RemotePost] {
         [
-            RemotePost(id: 41, status: "draft", format: .status, date: Date().addingTimeInterval(-25)),
-            RemotePost(id: 40, status: "publish", format: .status, date: Date().addingTimeInterval(-600)),
-            RemotePost(id: 39, status: "publish", format: .video, date: Date().addingTimeInterval(-16 * 3600)),
-            RemotePost(id: 38, status: "publish", format: .image, date: Date().addingTimeInterval(-19 * 3600)),
+            RemotePost(id: 41, link: URL(string: "https://fieldnotes.blog/?p=41"), status: "draft", format: .status,
+                       snippet: "Trying out the new notch app for quick posts. So far so good.", date: Date().addingTimeInterval(-25)),
+            RemotePost(id: 40, link: URL(string: "https://fieldnotes.blog/40-2/"), status: "publish", format: .status,
+                       snippet: "Using the WordPress contributor toolkit for the first time. It's amazing!", date: Date().addingTimeInterval(-600)),
+            RemotePost(id: 39, link: URL(string: "https://fieldnotes.blog/39-2/"), status: "publish", format: .video,
+                       snippet: "jesse.blog What a great redesign! If you don't follow Jesse, you should.", date: Date().addingTimeInterval(-16 * 3600)),
+            RemotePost(id: 38, link: URL(string: "https://fieldnotes.blog/38-2/"), status: "publish", format: .image,
+                       snippet: "NotchPress landing page. Two things converging on this one.", date: Date().addingTimeInterval(-19 * 3600)),
         ]
+    }
+
+    /// The Drafts list with one draft of each kind: only on this Mac, a draft on the site, and a
+    /// copy of a post that's live, so the status line and the View button show side by side.
+    private static func fillStatuses(_ store: AppStore, hoverRecent: Bool = false) {
+        let siteID = store.sites.first?.id
+        var local = Draft(siteID: siteID, format: .status)
+        local.body = "Half a thought about block themes, not ready yet."
+        local.updatedAt = Date().addingTimeInterval(-120)
+        var onSite = Draft(siteID: siteID, format: .standard)
+        onSite.title = "Backlinks in WordPress Core"
+        onSite.remoteID = 7606
+        onSite.remoteStatus = "draft"
+        onSite.sync = .modified
+        onSite.updatedAt = Date().addingTimeInterval(-3600)
+        var live = Draft(siteID: siteID, format: .link)
+        live.linkURL = URL(string: "https://shaunandrews.com/2026/12/let-the-icon-do-the-work/")
+        live.body = "Oh, I love this! Icons are one of the best modes of communication."
+        live.remoteID = 7598
+        live.remoteStatus = "publish"
+        live.remoteLink = URL(string: "https://fieldnotes.blog/7598-2/")
+        live.sync = .modified
+        live.updatedAt = Date().addingTimeInterval(-300)
+        store.drafts = [local, live, onSite]
+        store.recentPosts = demoRecentPosts()
+        if hoverRecent { store.snapshotHoverRemoteID = 40 }
+        store.route = .drafts
+    }
+
+    /// A draft saved to the site from here, then published in the block editor, about to be deleted.
+    private static func confirmLive(_ store: AppStore) {
+        store.draft.title = ""
+        store.draft.body = "Last week I wrote about three updates I made to my blog, and one of them was backlinks."
+        store.draft.remoteID = 7606
+        store.draft.remoteStatus = "publish"
+        store.draft.remoteLink = URL(string: "https://fieldnotes.blog/backlinks-in-wordpress-core/")
+        store.draft.sync = .modified
+        let post = RemotePost(id: 7606, link: store.draft.remoteLink, status: "publish", format: .standard, title: "Backlinks in WordPress Core")
+        store.trashConfirmation = TrashConfirmation(target: .draft(store.draft), post: post, host: "fieldnotes.blog")
     }
 
     private static var windows: [NSWindow] = []
@@ -104,6 +147,14 @@ enum Snapshot {
             }),
             Scene(name: "drafts-trash-hover", format: .status, height: 420, configure: { fillDrafts($0, hoverFirst: true) }),
             Scene(name: "drafts-trash-undo", format: .status, height: 420, configure: { fillDrafts($0, trashed: true) }),
+            Scene(name: "drafts-status", format: .status, height: 520, configure: { fillStatuses($0) }),
+            Scene(name: "drafts-status-hover", format: .status, height: 520, configure: { fillStatuses($0, hoverRecent: true) }),
+            Scene(name: "composer-confirm-live", format: .status, height: 400, configure: { confirmLive($0) }),
+            Scene(name: "drafts-confirm-live", format: .status, height: 560, configure: { store in
+                fillStatuses(store)
+                let post = demoRecentPosts()[1]
+                store.trashConfirmation = TrashConfirmation(target: .remote(post, siteID: store.sites[0].id), post: post, host: "fieldnotes.blog")
+            }),
             Scene(name: "links-in-post", format: .status, height: 300,
                   body: "Spent the morning with [the new notch app](https://notchpress.space.fast) and wrote up [my first impressions](https://derekhanson.blog/notes)."),
             Scene(name: "link-button", format: .status, height: 300,

@@ -61,7 +61,11 @@ struct ComposerFooter: View {
     }
 
     @ViewBuilder private var trailingStatus: some View {
-        if let pending = store.pendingTrash {
+        if let checking = store.trashChecking, checking.draftID == store.draft.id {
+            TrashCheckingRow(host: store.site?.host ?? "the site")
+                .padding(.trailing, 10)
+                .transition(.notchSwap)
+        } else if let pending = store.pendingTrash {
             TrashUndoBar(store: store, pending: pending)
                 .padding(.trailing, 10)
                 .transition(.notchSwap)

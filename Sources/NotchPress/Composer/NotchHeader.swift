@@ -92,11 +92,13 @@ struct NotchHeader: View {
     }
 
     @ViewBuilder private var statusLabel: some View {
-        let text: String? = switch store.draft.sync {
-        case .local: store.draft.isEmpty ? nil : "Saved on this Mac"
-        case .synced: "Up to date"
-        case .modified: "Edited"
+        // Where the post lives comes first, so a draft that's only here never looks like a live post.
+        let d = store.draft
+        let text: String? = switch d.sync {
         case .queued: "Waiting to send"
+        case .local: d.isEmpty ? nil : "Only on this Mac"
+        case .synced: d.remoteID == nil ? "Saved" : d.siteStatusLabel
+        case .modified: d.remoteID == nil ? "Only on this Mac" : "\(d.siteStatusLabel), edited"
         }
         if store.route == .composer, let text {
             Text(text)

@@ -68,6 +68,10 @@ final class AppStore {
     var notice: Notice?
     /// The draft just put in the trash, while Undo is still offered.
     var pendingTrash: PendingTrash?
+    /// A post that's live on its site, waiting for the person to say what deleting it should do.
+    var trashConfirmation: TrashConfirmation?
+    /// The draft or post whose state is being read from its site before it's deleted.
+    var trashChecking: TrashTarget?
     /// A draft created by an AI app that is waiting for the person to approve publishing.
     var approvalDraftID: UUID?
     var linkPreviewLoading = false
@@ -103,8 +107,17 @@ final class AppStore {
     @ObservationIgnored var finished: Set<UUID> = []
     @ObservationIgnored var retrying = false
     @ObservationIgnored var trashWork: DispatchWorkItem?
+    /// Tests only: reads posts by id instead of asking the site.
+    @ObservationIgnored var lookUpPosts: ((Site, [Int]) async throws -> [RemotePost])?
+    /// When the site was last asked where NotchPress's posts stand, so opening the notch doesn't ask every time.
+    @ObservationIgnored var postsCheckedAt = Date.distantPast
+    /// Posts in the composer that the site has moved past (published elsewhere, with nothing newer typed here),
+    /// with the edit time they had then. The next open starts a fresh post unless they were edited since.
+    var superseded: [UUID: Date] = [:]
     /// Snapshots only: the draft row drawn as if the pointer were over it.
     @ObservationIgnored var snapshotHoverID: UUID?
+    /// Snapshots only: the recent post row drawn as if the pointer were over it.
+    @ObservationIgnored var snapshotHoverRemoteID: Int?
     /// When a saved draft or a post from the site was last put in the composer.
     @ObservationIgnored var composerLoadedAt = Date.distantPast
 
@@ -205,6 +218,15 @@ final class AppStore {
     func prepareComposerForOpen(now: Date = Date()) {
         guard route != .welcome, !publish.isWorking, !sending.contains(draft.id) else { return }
         if finished.contains(draft.id) { resetComposer(); return }
+        if let at = superseded.removeValue(forKey: draft.id), draft.updatedAt <= at {
+            // The site has a newer version of this post: the copy here goes, so it can't overwrite it.
+            let old = draft
+            cancelPendingSave()
+            persistence.delete(old)
+            drafts.removeAll { $0.id == old.id }
+            resetComposer()
+            return
+        }
         let lastTouched = max(draft.updatedAt, composerLoadedAt)
         if draft.isLiveOnSite, draft.sync == .synced, now.timeIntervalSince(lastTouched) > Self.stalePostInterval {
             resetComposer()

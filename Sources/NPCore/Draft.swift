@@ -200,6 +200,13 @@ public struct Draft: Codable, Hashable, Sendable, Identifiable {
         return sync != .local && intent != .draft
     }
 
+    /// Where the post stands, for lists and the composer: "Only on this Mac", "Draft on site",
+    /// "Published", and so on. Read from what the site said last, so it is only as fresh as that.
+    public var siteStatusLabel: String {
+        guard remoteID != nil else { return "Only on this Mac" }
+        return RemotePost.statusLabel(remoteStatus ?? (isLiveOnSite ? "publish" : "draft"))
+    }
+
     /// Whether "Save draft" should be offered next to the send button: there's something to save,
     /// the send button doesn't already save a draft, and the post isn't live on the site.
     public var canSaveAsSiteDraft: Bool {
@@ -245,6 +252,24 @@ public struct RemotePost: Codable, Hashable, Sendable, Identifiable {
         self.id = id; self.link = link; self.status = status; self.format = format; self.title = title
         self.rawContent = rawContent; self.excerpt = excerpt; self.snippet = snippet; self.date = date; self.modified = modified
         self.sticky = sticky; self.termIDs = termIDs; self.featuredMediaID = featuredMediaID; self.meta = meta
+    }
+
+    /// Statuses readers can see now or will see on their own: published, scheduled, or private.
+    public static let liveStatuses: Set<String> = ["publish", "future", "private"]
+
+    /// Whether readers can see this post now, or will once its date comes.
+    public var isLive: Bool { Self.liveStatuses.contains(status) }
+
+    /// The status in words, for lists.
+    public static func statusLabel(_ status: String) -> String {
+        switch status {
+        case "publish": "Published"
+        case "future": "Scheduled"
+        case "private": "Private"
+        case "pending": "Pending review"
+        case "trash": "In the site's trash"
+        default: "Draft on site"
+        }
     }
 
     /// What a list shows for this post: its title, else the start of its text, else "Untitled".

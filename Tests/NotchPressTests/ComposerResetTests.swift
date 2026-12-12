@@ -93,8 +93,66 @@ import Testing
         store.drafts = [post]
         store.draft = post
         #expect(!store.draft.isLiveOnSite)
-        store.refreshRemoteStatus(from: [RemotePost(id: 7558, status: "publish")], site: site)
+        store.noteSiteState([RemotePost(id: 7558, status: "publish")], gone: [], site: site, letGo: true)
         #expect(store.draft.isLiveOnSite)
         #expect(store.drafts[0].remoteStatus == "publish")
+    }
+
+    /// A draft started here, then finished and published in the block editor: the copy here is
+    /// marked while it's in the composer, and the next open starts fresh and drops it.
+    @Test func publishedElsewhereClearsOnNextOpen() {
+        let (store, site) = makeStore()
+        var post = publishedPost(site: site, opened: Date().addingTimeInterval(-3600))
+        post.remoteStatus = "draft"
+        post.sync = .modified
+        store.drafts = [post]
+        store.draft = post
+        let published = RemotePost(id: 7558, status: "publish", modified: Date().addingTimeInterval(-60))
+        store.noteSiteState([published], gone: [], site: site, letGo: true)
+        #expect(store.draft.id == post.id)
+        #expect(store.superseded[post.id] != nil)
+        store.prepareComposerForOpen()
+        #expect(store.draft.id != post.id)
+        #expect(store.drafts.isEmpty)
+    }
+
+    /// The same, for a copy that isn't in the composer: it goes at once.
+    @Test func publishedElsewhereLeavesTheList() {
+        let (store, site) = makeStore()
+        var post = publishedPost(site: site, opened: Date().addingTimeInterval(-3600))
+        post.remoteStatus = "draft"
+        post.sync = .modified
+        store.drafts = [post]
+        let published = RemotePost(id: 7558, status: "publish", modified: Date().addingTimeInterval(-60))
+        store.noteSiteState([published], gone: [], site: site, letGo: true)
+        #expect(store.drafts.isEmpty)
+    }
+
+    /// Edits typed here after the site's last change are kept, and the post is shown as published.
+    @Test func newerEditsHereAreKept() {
+        let (store, site) = makeStore()
+        var post = publishedPost(site: site, opened: Date())
+        post.remoteStatus = "draft"
+        post.sync = .modified
+        store.drafts = [post]
+        let published = RemotePost(id: 7558, status: "publish", modified: Date().addingTimeInterval(-3600))
+        store.noteSiteState([published], gone: [], site: site, letGo: true)
+        #expect(store.drafts.count == 1)
+        #expect(store.drafts[0].remoteStatus == "publish")
+        #expect(store.drafts[0].siteStatusLabel == "Published")
+    }
+
+    /// A copy of a post the site no longer has goes, unless it holds edits.
+    @Test func goneFromTheSite() {
+        let (store, site) = makeStore()
+        var untouched = publishedPost(site: site, opened: Date())
+        untouched.remoteStatus = "draft"
+        var edited = untouched
+        edited.id = UUID()
+        edited.remoteID = 9000
+        edited.sync = .modified
+        store.drafts = [untouched, edited]
+        store.noteSiteState([], gone: [7558, 9000], site: site, letGo: true)
+        #expect(store.drafts.map(\.id) == [edited.id])
     }
 }

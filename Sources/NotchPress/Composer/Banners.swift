@@ -86,11 +86,13 @@ struct LivePostBanner: View {
             Image(systemName: "pencil.circle.fill").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.textSecondary)
             VStack(alignment: .leading, spacing: 1) {
                 Text(heading).font(Theme.font(13, .semibold)).foregroundStyle(Theme.text)
-                Text("Sending updates it on \(store.site?.host ?? "your site").").font(Theme.font(11)).foregroundStyle(Theme.textTertiary).lineLimit(1)
+                Text(store.superseded[store.draft.id] != nil
+                     ? "The site has a newer version. This copy clears next time."
+                     : "Sending updates it on \(store.site?.host ?? "your site").").font(Theme.font(11)).foregroundStyle(Theme.textTertiary).lineLimit(1)
             }
             Spacer(minLength: 8)
             if let link = store.draft.remoteLink {
-                PillButton(title: "View") { NSWorkspace.shared.open(link) }
+                PillButton(title: "View", symbol: "arrow.up.right.square") { NSWorkspace.shared.open(link) }
                     .help(link.absoluteString)
             }
             PillButton(title: "New post", symbol: "square.and.pencil", kind: .primary) { store.newDraft(format: store.settings.defaultFormat) }

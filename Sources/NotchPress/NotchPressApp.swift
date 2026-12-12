@@ -47,8 +47,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notch.displayPreferences = { store.settings.displays }
         notch.statusItemFrame = { [weak self] in self?.statusItem?.button?.window?.frame }
         notch.onOpened = { _ in store.focusToken += 1 }
-        notch.onClosed = { store.flushSave() }
-        notch.onWillOpen = { store.prepareComposerForOpen() }
+        // Each open and close asks the site where NotchPress's posts stand (at most every 30 seconds),
+        // so a draft published elsewhere is noticed and clears instead of lingering here.
+        notch.onClosed = { store.flushSave(); store.loadPosts(force: false) }
+        notch.onWillOpen = { store.prepareComposerForOpen(); store.loadPosts(force: false) }
 
         notch.install(root: NotchRootView(
             model: notch.model, expandedWidth: 640,

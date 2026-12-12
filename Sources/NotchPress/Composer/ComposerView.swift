@@ -58,7 +58,10 @@ struct ComposerView: View {
                 .padding(.horizontal, 14)
                 .padding(.bottom, 10)
 
-            if store.approvalDraftID == store.draft.id {
+            if let confirmation = store.trashConfirmation, confirmation.target.draftID == store.draft.id {
+                TrashConfirmationCard(store: store, confirmation: confirmation).padding(.horizontal, 16).padding(.bottom, 10).transition(.notchSwap)
+                    .id(confirmation.id)
+            } else if store.approvalDraftID == store.draft.id {
                 ApprovalBanner(store: store).padding(.horizontal, 16).padding(.bottom, 10).transition(.notchSwap)
             } else if store.draft.isLiveOnSite, store.draft.sync != .local {
                 LivePostBanner(store: store).padding(.horizontal, 16).padding(.bottom, 10).transition(.notchSwap)
