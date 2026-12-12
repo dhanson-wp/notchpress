@@ -9,7 +9,7 @@
 # the app, fix what changed, and set `verified:` to the new version.
 #
 # Stops (exit 1) on:
-#   - a page missing a front matter key, or a `section:` that doesn't match its folder
+#   - a page missing a front matter key, a title or summary with ": " (invalid YAML), or a `section:` that doesn't match its folder
 #   - a `covers:` path that matches no file
 #   - a link to another Help page or image that doesn't exist
 #   - an image with no alt text
@@ -47,6 +47,9 @@ for page in $pages; do
   folder=${${page:h}:t}
   for key in title summary section order since verified covers; do
     [[ -n "$(fm "$page" $key)" ]] || err "$rel: front matter has no '$key:'"
+  done
+  for key in title summary; do
+    [[ "$(fm "$page" $key)" == *": "* ]] && err "$rel: '$key:' has a colon followed by a space, which isn't valid YAML; reword it"
   done
   [[ "$(fm "$page" section)" == "$folder" ]] || err "$rel: 'section: $(fm "$page" section)' should be '$folder'"
 
