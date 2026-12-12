@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-summary: Fixes for the common problems: macOS blocking the first launch, a site that won't connect, WordPress.com sign-in, a notch that doesn't show, a post stuck waiting to send, Keychain errors, and AI apps that say "Open NotchPress first". Plus where to report a bug.
+summary: Fixes for common problems such as macOS blocking the first launch, a site that won't connect, WordPress.com sign-in, a notch that doesn't show, a post stuck waiting to send, Keychain errors, and AI apps that say "Open NotchPress first". Plus where to report a bug.
 section: help
 order: 1
 since: 0.1.0
@@ -12,7 +12,7 @@ related: [start/first-launch, start/connect, ai/mcp]
 
 # Troubleshooting
 
-Fixes for the common problems: macOS blocking the first launch, a site that won't connect, WordPress.com sign-in, a notch that doesn't show, a post stuck waiting to send, Keychain errors, and AI apps that say "Open NotchPress first". Plus where to report a bug.
+Fixes for common problems such as macOS blocking the first launch, a site that won't connect, WordPress.com sign-in, a notch that doesn't show, a post stuck waiting to send, Keychain errors, and AI apps that say "Open NotchPress first". Plus where to report a bug.
 
 ## macOS won't open NotchPress
 
