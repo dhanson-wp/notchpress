@@ -274,13 +274,14 @@ struct TrashableRow<Content: View>: View {
                 .padding(.trailing, (viewLink == nil ? 0 : 22) + (showTrash ? 22 : 0))
         }
         .overlay(alignment: .trailing) {
+            // Trash comes in to the left of View, so View stays in the same column on every row.
             HStack(spacing: 0) {
-                if let viewLink {
-                    IconButton(symbol: "arrow.up.right.square", help: viewHelp, size: 24) { NSWorkspace.shared.open(viewLink) }
-                }
                 if let trashHelp, showTrash {
                     IconButton(symbol: "trash", help: trashHelp, size: 24, action: onTrash)
                         .transition(.opacity)
+                }
+                if let viewLink {
+                    IconButton(symbol: "arrow.up.right.square", help: viewHelp, size: 24) { NSWorkspace.shared.open(viewLink) }
                 }
             }
             .padding(.trailing, 6)
