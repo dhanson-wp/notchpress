@@ -327,12 +327,16 @@ extension AppStore {
             for d in dropped { persistence.delete(d) }
             withAnimation(Motion.resize) { drafts.removeAll { ids.contains($0.id) } }
         }
-        // The composer's post is never pulled out from under the person. It's marked, and the next
-        // time the notch opens it starts on a fresh post, unless it was edited after this.
+        // The composer's post is never pulled out from under the person. It's marked, and it goes
+        // once the notch is closed (or as it next opens), unless it was edited after this.
         if draft.siteID == site.id, let id = draft.remoteID, let post = byID[id], !sending.contains(draft.id) {
             if draft.remoteStatus != post.status { draft.remoteStatus = post.status }
             if let link = post.link, draft.remoteLink != link { draft.remoteLink = link }
-            if letGo, Self.siteHasMovedPast(draft, site: post) { superseded[draft.id] = draft.updatedAt }
+            if letGo, Self.siteHasMovedPast(draft, site: post) {
+                superseded[draft.id] = draft.updatedAt
+                // With the notch closed nobody is looking at it, so it can go now.
+                if let notch, !notch.isOpen, route != .welcome { dropSupersededComposerPost(); return }
+            }
             if let i = drafts.firstIndex(where: { $0.id == draft.id }), drafts[i].remoteStatus != post.status {
                 drafts[i].remoteStatus = post.status
                 if let link = post.link { drafts[i].remoteLink = link }

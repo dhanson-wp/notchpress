@@ -49,7 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notch.onOpened = { _ in store.focusToken += 1 }
         // Each open and close asks the site where NotchPress's posts stand (at most every 30 seconds),
         // so a draft published elsewhere is noticed and clears instead of lingering here.
-        notch.onClosed = { store.flushSave(); store.loadPosts(force: false) }
+        notch.onClosed = { store.flushSave(); store.dropSupersededComposerPost(); store.loadPosts(force: false) }
         notch.onWillOpen = { store.prepareComposerForOpen(); store.loadPosts(force: false) }
 
         notch.install(root: NotchRootView(

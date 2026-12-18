@@ -61,4 +61,4 @@ If a post uses blocks NotchPress can't edit safely, it opens in the block editor
 
 Once you publish or schedule a post from NotchPress, it lives on your site and leaves **On this Mac**.
 
-If you saved a draft here and then published it somewhere else, such as the block editor, NotchPress notices. Each time the notch opens or closes (at most every 30 seconds), it checks every post it has a copy of. Once a post is live and nothing you typed here is newer than the site's version, the copy here clears. If that post is open in the composer, the banner says so and the next open starts a fresh post. Edits newer than the site's are always kept.
+If you saved a draft here and then published it somewhere else, such as the block editor, NotchPress notices. Each time the notch opens or closes (at most every 30 seconds), it checks every post it has a copy of. Once a post is live and nothing you typed here is newer than the site's version, the copy here clears. If that post is open in the composer, the banner says so, and the copy clears when you close the notch, so the next open starts a fresh post. Edits newer than the site's are always kept.

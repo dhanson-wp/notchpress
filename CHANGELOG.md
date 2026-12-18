@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - NotchPress Help: user docs in `docs/help`, one Markdown page per task, which the website publishes at https://notchpress.space.fast/docs/ for people and as plain Markdown and `llms.txt` for AI agents.
 - `tools/docs-check`, run by `tools/release.sh`, stops a release while a Help page describes code that changed since the last release and hasn't been re-checked.
 
+### Fixed
+
+- A post started in the notch and then published in the block editor now leaves the notch when you close it. Before, learning the post was published counted as an edit, so the copy here looked newer than the site's and stayed in the composer and Drafts as "Published, edited".
+
 ## [0.6.1] - 2026-12-12
 
 A safety fix: NotchPress checks your site before deleting anything, so a post you published elsewhere can't be trashed by mistake.
