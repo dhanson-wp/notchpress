@@ -4,7 +4,7 @@ summary: Open the notch by resting your pointer on it or pressing Control-Option
 section: start
 order: 4
 since: 0.1.0
-verified: 0.6.1
+verified: 0.6.2
 covers: [Sources/NotchPress/Composer/ComposerView.swift, Sources/NotchPress/Composer/FormatRail.swift, Sources/NotchPress/Composer/ComposerFooter.swift, Sources/NotchPress/Services/AppStore+Publishing.swift, Sources/NotchPress/Shell/NotchController.swift, Sources/NotchPress/NotchPressApp.swift]
 aliases: [new post, publish, compose, write, status, hotkey, command return, shortcut]
 related: [writing/formats, publishing/publish, start/tour]

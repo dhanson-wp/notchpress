@@ -4,7 +4,7 @@ summary: NotchPress isn't notarized by Apple yet, so macOS blocks it the first t
 section: start
 order: 2
 since: 0.1.0
-verified: 0.6.1
+verified: 0.6.2
 covers: [tools/release.sh, Sources/NotchPress/NotchPressApp.swift, Sources/NotchPress/Composer/WelcomeView.swift]
 aliases: [gatekeeper, can't be opened, unidentified developer, open anyway, quarantine, xattr, not notarized, blocked]
 related: [start/install, start/connect, help/troubleshooting]

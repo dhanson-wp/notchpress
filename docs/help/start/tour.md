@@ -4,7 +4,7 @@ summary: The open notch has a header strip (your site on the left; post status, 
 section: start
 order: 5
 since: 0.1.0
-verified: 0.6.1
+verified: 0.6.2
 covers: [Sources/NotchPress/Composer/NotchHeader.swift, Sources/NotchPress/Composer/FormatRail.swift, Sources/NotchPress/Composer/ComposerView.swift, Sources/NotchPress/Composer/ComposerFooter.swift, Sources/NotchPress/Composer/DraftsView.swift, Sources/NotchPress/Settings/SettingsWindow.swift, Sources/NotchPress/NotchPressApp.swift]
 aliases: [interface, layout, buttons, header, menu bar, settings, drafts, icons]
 related: [start/first-post, publishing/drafts, writing/formats]

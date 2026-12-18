@@ -4,7 +4,7 @@ summary: The composer takes light Markdown (bold, italic, code, links, headings,
 section: writing
 order: 2
 since: 0.1.0
-verified: 0.6.1
+verified: 0.6.2
 covers: [Sources/NPContent/Markdown.swift, Sources/NPContent/BlockSerializer.swift, Sources/NPContent/BlockMarkup.swift, Sources/NotchPress/Composer/ComposerView.swift, Sources/NotchPress/Composer/ComposerFooter.swift, Sources/NotchPress/UI/GrowingTextView.swift]
 aliases: [markdown, bold, italic, headings, lists, blocks, character count, title]
 related: [writing/links, writing/formats, publishing/publish]
