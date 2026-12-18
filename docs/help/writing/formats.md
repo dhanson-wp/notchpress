@@ -4,7 +4,7 @@ summary: NotchPress has a composer for each WordPress post format (Status, Link,
 section: writing
 order: 1
 since: 0.1.0
-verified: 0.6.1
+verified: 0.6.2
 covers: [Sources/NotchPress/Composer/FormatRail.swift, Sources/NotchPress/Composer/ComposerView.swift, Sources/NotchPress/Composer/MediaTray.swift, Sources/NotchPress/Store/AppStore.swift, Sources/NotchPress/Settings/WritingSettings.swift, Sources/NPContent/Capture.swift, Sources/NPContent/BlockSerializer.swift, Sources/NPCore/Site.swift]
 aliases: [post format, status post, link post, gallery, quote post, aside, standard post, format picker]
 related: [writing/formatting, writing/links, publishing/publish]

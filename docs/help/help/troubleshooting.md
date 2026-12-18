@@ -4,7 +4,7 @@ summary: Fixes for common problems such as macOS blocking the first launch, a si
 section: help
 order: 1
 since: 0.1.0
-verified: 0.6.1
+verified: 0.6.2
 covers: [Sources/NPAuth/AuthError.swift, Sources/NPAuth/ApplicationPasswordFlow.swift, Sources/NPWordPress/WordPressError.swift, Sources/NotchPress/Services/AppStore+Sites.swift, Sources/NotchPress/Services/AppStore+Publishing.swift, Sources/NotchPress/Settings/DisplaySettings.swift, Sources/NotchPress/Settings/AIAppsSettings.swift, Sources/NPAI/MCP/MCPToolHost.swift, Sources/NPAI/MCP/MCPStdioBridge.swift, Sources/NotchPress/NotchPressApp.swift]
 aliases: [problem, error, not working, can't connect, help, bug, fix, support]
 related: [start/first-launch, start/connect, ai/mcp]

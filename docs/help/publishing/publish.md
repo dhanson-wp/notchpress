@@ -4,7 +4,7 @@ summary: Press Command-Return to send a post, and use the arrow on the send butt
 section: publishing
 order: 1
 since: 0.1.0
-verified: 0.6.1
+verified: 0.6.2
 covers: [Sources/NotchPress/Composer/ComposerFooter.swift, Sources/NotchPress/Composer/OptionsPanel.swift, Sources/NotchPress/Services/AppStore+Publishing.swift, Sources/NPCore/Draft.swift]
 aliases: [publish, schedule, save draft, command-return, command-s, private post, sticky, jetpack social, newsletter]
 related: [publishing/drafts, publishing/delete, writing/formats]

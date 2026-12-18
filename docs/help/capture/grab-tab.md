@@ -4,7 +4,7 @@ summary: Press Control-Option-L and NotchPress reads the page in your browser's 
 section: capture
 order: 1
 since: 0.1.0
-verified: 0.6.1
+verified: 0.6.2
 covers: [Sources/NotchPress/Capture/BrowserTab.swift, Sources/NotchPress/Services/AppStore+Capture.swift, Sources/NotchPress/Settings/ShortcutsSettings.swift, Sources/NotchPress/NotchPressApp.swift, Sources/NotchPress/Composer/ComposerFooter.swift]
 aliases: [control-option-l, browser tab, share link, safari, chrome, automation permission, hotkey]
 related: [writing/formats, writing/links, help/troubleshooting]
