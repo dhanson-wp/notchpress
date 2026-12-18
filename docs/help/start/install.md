@@ -4,7 +4,7 @@ summary: Download the .dmg from the latest GitHub release, open it, and drag Not
 section: start
 order: 1
 since: 0.1.0
-verified: 0.6.1
+verified: 0.6.2
 covers: [tools/release.sh, Sources/NPCore/DisplayPlacement.swift, Sources/NotchPress/Settings/DisplaySettings.swift]
 aliases: [download, dmg, setup, system requirements, checksum, sha256, update, upgrade]
 related: [start/first-launch, start/connect, start/agent-install]
@@ -25,7 +25,7 @@ NotchPress is free and open source (MIT license).
 
 ## Download and install
 
-1. Go to the [latest release](https://github.com/dhanson-wp/notchpress/releases/latest) and download the `.dmg` file, for example `NotchPress-0.6.1.dmg`.
+1. Go to the [latest release](https://github.com/dhanson-wp/notchpress/releases/latest) and download the `.dmg` file, for example `NotchPress-0.6.2.dmg`.
 2. Open the `.dmg`.
 3. Drag **NotchPress** onto the **Applications** folder in the same window.
 4. Eject the disk image.
@@ -37,10 +37,10 @@ NotchPress lives in your menu bar. It has no Dock icon.
 
 ## Check your download (optional)
 
-Each release also has a file named like `NotchPress-0.6.1.sha256`. It lists the SHA-256 checksums of that release's `.dmg` and `.zip`.
+Each release also has a file named like `NotchPress-0.6.2.sha256`. It lists the SHA-256 checksums of that release's `.dmg` and `.zip`.
 
 1. Download the `.sha256` file into the same folder as the `.dmg`.
-2. In Terminal, go to that folder and run `shasum -a 256 NotchPress-0.6.1.dmg` (use the version you downloaded).
+2. In Terminal, go to that folder and run `shasum -a 256 NotchPress-0.6.2.dmg` (use the version you downloaded).
 3. Compare the result with the line for the `.dmg` in the `.sha256` file. They should match exactly.
 
 If they don't match, delete the download and get it again.
