@@ -4,7 +4,7 @@ summary: Paste one prompt into an AI agent that can run commands on your Mac, su
 section: start
 order: 6
 since: 0.1.0
-verified: 0.6.1
+verified: 0.6.2
 covers: [tools/release.sh, Sources/NPAuth/ApplicationPasswordFlow.swift]
 aliases: [claude code, codex, cursor, gemini cli, agent, automatic install, prompt, terminal]
 related: [start/install, start/first-launch, ai/mcp]
@@ -36,7 +36,7 @@ Tell me what you did after each step, and stop if anything looks wrong.
 ## What each step does
 
 1. **Checks your macOS version.** NotchPress needs macOS 14 or later, so there's no point going on without it.
-2. **Downloads the release and checks it.** The agent asks GitHub for the newest release and downloads two files: the `.dmg` and a file named like `NotchPress-0.6.1.sha256`, which lists the SHA-256 checksums of the release's `.dmg` and `.zip`. It works out the checksum of the `.dmg` it downloaded and compares it with the one in that file. If they differ, the download is damaged or isn't the real one, and the agent stops.
+2. **Downloads the release and checks it.** The agent asks GitHub for the newest release and downloads two files: the `.dmg` and a file named like `NotchPress-0.6.2.sha256`, which lists the SHA-256 checksums of the release's `.dmg` and `.zip`. It works out the checksum of the `.dmg` it downloaded and compares it with the one in that file. If they differ, the download is damaged or isn't the real one, and the agent stops.
 3. **Installs the app.** It opens the disk image, copies NotchPress into your Applications folder, and closes the disk image. That's the same as dragging it there yourself.
 4. **Asks before removing the quarantine flag.** macOS marks downloaded apps, and blocks NotchPress because it isn't notarized by Apple yet. This command removes that mark from NotchPress only. It's the same as clicking **Open Anyway** in **System Settings > Privacy & Security**. The agent asks you first, so you decide.
 5. **Helps you connect your site.** You type your site's address in NotchPress and approve it on your site's own screen in your browser. Your password stays between you and your site.
