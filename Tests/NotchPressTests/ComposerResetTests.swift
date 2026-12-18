@@ -116,6 +116,49 @@ import Testing
         #expect(store.drafts.isEmpty)
     }
 
+    /// Learning from the site that the post went live isn't an edit. If it were, the copy here would
+    /// look newer than the site's and stay in the notch for good.
+    @Test func siteStatusIsNotAnEdit() {
+        let (_, site) = makeStore()
+        var post = publishedPost(site: site, opened: Date())
+        post.remoteStatus = "draft"
+        let before = post.editSignature
+        post.remoteStatus = "publish"
+        post.remoteLink = URL(string: "https://example.blog/a-new-slug/")
+        #expect(post.editSignature == before)
+        post.body += " One more thing."
+        #expect(post.editSignature != before)
+    }
+
+    /// Published in the block editor while the post sat in the composer: closing the notch clears it.
+    @Test func publishedElsewhereClearsOnClose() {
+        let (store, site) = makeStore()
+        var post = publishedPost(site: site, opened: Date().addingTimeInterval(-3600))
+        post.remoteStatus = "draft"
+        store.drafts = [post]
+        store.draft = post
+        store.noteSiteState([RemotePost(id: 7558, status: "publish", modified: Date().addingTimeInterval(-60))], gone: [], site: site, letGo: true)
+        #expect(store.draft.id == post.id)
+        #expect(store.dropSupersededComposerPost())
+        #expect(store.draft.id != post.id)
+        #expect(store.draft.isEmpty)
+        #expect(store.drafts.isEmpty)
+    }
+
+    /// Typing after the site's answer keeps the post, open or closed.
+    @Test func editsAfterPublishingElsewhereAreKeptOnClose() {
+        let (store, site) = makeStore()
+        var post = publishedPost(site: site, opened: Date().addingTimeInterval(-3600))
+        post.remoteStatus = "draft"
+        store.drafts = [post]
+        store.draft = post
+        store.noteSiteState([RemotePost(id: 7558, status: "publish", modified: Date().addingTimeInterval(-60))], gone: [], site: site, letGo: true)
+        store.draft.body += " More."
+        store.touch()
+        #expect(!store.dropSupersededComposerPost())
+        #expect(store.draft.id == post.id)
+    }
+
     /// The same, for a copy that isn't in the composer: it goes at once.
     @Test func publishedElsewhereLeavesTheList() {
         let (store, site) = makeStore()

@@ -11,6 +11,9 @@ extension Draft {
         // What the site hands back after a send isn't an edit.
         copy.remoteID = nil
         copy.remoteLink = nil
+        // Nor is the site's answer about where the post stands: a draft published in the block
+        // editor must stay "untouched" here, or the copy looks newer than the site's and never clears.
+        copy.remoteStatus = nil
         for i in copy.media.indices {
             copy.media[i].state = .local
             copy.media[i].remoteID = nil

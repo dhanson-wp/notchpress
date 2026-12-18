@@ -218,19 +218,28 @@ final class AppStore {
     func prepareComposerForOpen(now: Date = Date()) {
         guard route != .welcome, !publish.isWorking, !sending.contains(draft.id) else { return }
         if finished.contains(draft.id) { resetComposer(); return }
-        if let at = superseded.removeValue(forKey: draft.id), draft.updatedAt <= at {
-            // The site has a newer version of this post: the copy here goes, so it can't overwrite it.
-            let old = draft
-            cancelPendingSave()
-            persistence.delete(old)
-            drafts.removeAll { $0.id == old.id }
-            resetComposer()
-            return
-        }
+        if dropSupersededComposerPost() { return }
         let lastTouched = max(draft.updatedAt, composerLoadedAt)
         if draft.isLiveOnSite, draft.sync == .synced, now.timeIntervalSince(lastTouched) > Self.stalePostInterval {
             resetComposer()
         }
+    }
+
+    /// When the site has moved past the post in the composer (it was published in the block editor
+    /// and nothing was typed here since), the copy here goes and the composer starts fresh.
+    /// Runs as the notch opens and as it closes, so a published post doesn't wait in the notch.
+    @discardableResult
+    func dropSupersededComposerPost() -> Bool {
+        guard let at = superseded[draft.id], !publish.isWorking, !sending.contains(draft.id) else { return false }
+        superseded.removeValue(forKey: draft.id)
+        // Typed in since the site's answer: that's the person's work, so it stays.
+        guard draft.updatedAt <= at else { return false }
+        let old = draft
+        cancelPendingSave()
+        persistence.delete(old)
+        drafts.removeAll { $0.id == old.id }
+        resetComposer()
+        return true
     }
 
     /// Replaces the post in the composer with a fresh one in the person's default format.
