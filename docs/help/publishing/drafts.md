@@ -4,7 +4,7 @@ summary: Everything you write saves on your Mac first, and Drafts shows where ea
 section: publishing
 order: 2
 since: 0.1.0
-verified: 0.6.2
+verified: 0.6.3
 covers: [Sources/NotchPress/Composer/DraftsView.swift, Sources/NotchPress/Composer/Banners.swift, Sources/NotchPress/Services/AppStore+Trash.swift, Sources/NotchPress/Composer/NotchHeader.swift, Sources/NotchPress/Store/AppStore.swift, Sources/NotchPress/Services/AppStore+Publishing.swift, Sources/NotchPress/UI/Components.swift, Sources/NPCore/Draft.swift]
 aliases: [drafts, saved posts, recent posts, edit published post, post status, only on this mac, draft on site]
 related: [publishing/publish, publishing/delete, help/troubleshooting]
