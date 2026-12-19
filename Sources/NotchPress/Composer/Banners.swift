@@ -95,6 +95,11 @@ struct LivePostBanner: View {
                 PillButton(title: "View", symbol: "arrow.up.right.square") { NSWorkspace.shared.open(link) }
                     .help(link.absoluteString)
             }
+            PillButton(title: "Cancel") { store.cancelLivePostEdit() }
+                .disabled(store.publish.isWorking)
+                .help(store.draft.sync == .synced
+                      ? "Leave this post as it is on \(store.site?.host ?? "your site") and clear it from the notch"
+                      : "Discard the changes made here and leave the post as it is on \(store.site?.host ?? "your site")")
             PillButton(title: "New post", symbol: "square.and.pencil", kind: .primary) { store.newDraft(format: store.settings.defaultFormat) }
                 .disabled(store.publish.isWorking)
                 .help("Leave this post as it is and start a new one")

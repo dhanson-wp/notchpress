@@ -119,6 +119,15 @@ enum Snapshot {
         let scenes = [
             Scene(name: "status", format: .status, height: 300),
             Scene(name: "editing-published", format: .status, height: 360, livePost: true),
+            Scene(name: "cancel-published-undo", format: .status, height: 300, configure: { store in
+                var gone = Draft(siteID: store.draft.siteID, format: .status)
+                gone.body = "Edits to a published post"
+                gone.remoteID = 7558
+                gone.remoteStatus = "publish"
+                gone.sync = .modified
+                store.draft = Draft(siteID: gone.siteID, format: .status)
+                store.pendingTrash = PendingTrash(item: .draft(gone), siteAction: .leaveOnSite, wasInComposer: true, discardedEdits: true)
+            }),
             Scene(name: "link", format: .link, height: 400),
             Scene(name: "quote", format: .quote, height: 330),
             Scene(name: "publish-options", format: .status, options: true, height: 600),
