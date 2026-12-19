@@ -44,7 +44,7 @@ struct PendingTrash: Identifiable, Equatable {
     /// What the undo bar says.
     var label: String {
         if discardedEdits { return "Changes discarded" }
-        switch (item, siteAction) {
+        return switch (item, siteAction) {
         case (_, .trashLive): "Post moved to the trash"
         case (.draft(let d), .leaveOnSite) where d.remoteID != nil: "Removed from NotchPress"
         case (.draft(let d), _) where d.remoteID == nil: "Draft deleted"
