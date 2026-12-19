@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-19
+
 ### Added
 
 - A **Cancel** button on the "Editing a published post" banner. It leaves the post exactly as it is on your site and clears it from the notch, so opening a published post from the list no longer commits you to editing it. Changes typed here are discarded with Undo. See [Drafts and where each post lives](docs/help/publishing/drafts.md#edit-a-published-post).
@@ -153,7 +155,8 @@ The first version you can download: a WordPress composer that drops down from yo
 - A built-in MCP server, so Claude, ChatGPT, Cursor, and other MCP apps can draft posts for you to review.
 - `notchpress://` links for Raycast, Alfred, Shortcuts, and screenshot tools.
 
-[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/dhanson-wp/notchpress/compare/v0.6.3...HEAD
+[0.6.3]: https://github.com/dhanson-wp/notchpress/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/dhanson-wp/notchpress/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/dhanson-wp/notchpress/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/dhanson-wp/notchpress/compare/v0.5.0...v0.6.0

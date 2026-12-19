@@ -4,7 +4,7 @@ summary: Click the trash button on a draft, or right-click it, and Undo is offer
 section: publishing
 order: 3
 since: 0.6.0
-verified: 0.6.1
+verified: 0.6.3
 covers: [Sources/NotchPress/Services/AppStore+Trash.swift, Sources/NotchPress/UI/Components.swift, Sources/NotchPress/Composer/DraftsView.swift, Sources/NotchPress/Composer/NotchHeader.swift]
 aliases: [delete draft, trash, undo, remove post, discard, move to trash, delete published post]
 related: [publishing/drafts, publishing/publish, help/troubleshooting]

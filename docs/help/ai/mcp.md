@@ -4,7 +4,7 @@ summary: NotchPress has a built-in MCP server, so Claude, ChatGPT, Codex, Cursor
 section: ai
 order: 1
 since: 0.1.0
-verified: 0.6.1
+verified: 0.6.3
 covers: [Sources/NPAI/MCP/*.swift, Sources/NotchPress/Services/MCPHost.swift, Sources/NotchPress/Settings/AIAppsSettings.swift, Sources/NotchPress/Composer/Banners.swift]
 aliases: [mcp, claude, chatgpt, cursor, codex, ai agent, model context protocol, claude desktop]
 related: [start/agent-install, publishing/publish, help/troubleshooting]
