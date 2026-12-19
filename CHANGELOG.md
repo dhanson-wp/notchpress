@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A **Cancel** button on the "Editing a published post" banner. It leaves the post exactly as it is on your site and clears it from the notch, so opening a published post from the list no longer commits you to editing it. Changes typed here are discarded with Undo. See [Drafts and where each post lives](docs/help/publishing/drafts.md#edit-a-published-post).
+
 ## [0.6.2] - 2026-12-18
 
 ### Added

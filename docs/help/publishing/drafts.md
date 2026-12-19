@@ -5,7 +5,7 @@ section: publishing
 order: 2
 since: 0.1.0
 verified: 0.6.2
-covers: [Sources/NotchPress/Composer/DraftsView.swift, Sources/NotchPress/Composer/Banners.swift, Sources/NotchPress/Composer/NotchHeader.swift, Sources/NotchPress/Store/AppStore.swift, Sources/NotchPress/Services/AppStore+Publishing.swift, Sources/NotchPress/UI/Components.swift, Sources/NPCore/Draft.swift]
+covers: [Sources/NotchPress/Composer/DraftsView.swift, Sources/NotchPress/Composer/Banners.swift, Sources/NotchPress/Services/AppStore+Trash.swift, Sources/NotchPress/Composer/NotchHeader.swift, Sources/NotchPress/Store/AppStore.swift, Sources/NotchPress/Services/AppStore+Publishing.swift, Sources/NotchPress/UI/Components.swift, Sources/NPCore/Draft.swift]
 aliases: [drafts, saved posts, recent posts, edit published post, post status, only on this mac, draft on site]
 related: [publishing/publish, publishing/delete, help/troubleshooting]
 ---
@@ -49,9 +49,9 @@ Posts that are live have a View button (an arrow in a box) that opens the post o
 
 Click a post in **Recent on** your site. NotchPress reads it fresh from your site, so you're always editing the latest version. If you have unsent edits to it, you pick up where you left off instead.
 
-While the composer holds a live post, a banner says **Editing a published post** (or a scheduled or private post). Sending updates the post on your site. Click **View** to see it, or **New post** to leave it as it is and start something new.
+While the composer holds a live post, a banner says **Editing a published post** (or a scheduled or private post). Sending updates the post on your site. Click **View** to see it, **Cancel** to leave it exactly as it is on your site and clear it from the notch, or **New post** to start something new and keep your copy in Drafts. If you'd typed changes, Cancel throws them away, with Undo for a few seconds in case you didn't mean to.
 
-![The Editing a published post banner above a status post, with View and New post buttons, and an Update button at the bottom](../images/editing-published.jpg)
+![The Editing a published post banner above a status post, with View, Cancel and New post buttons, and an Update button at the bottom](../images/editing-published.jpg)
 
 If a post uses blocks NotchPress can't edit safely, it opens in the block editor instead.
 

@@ -38,9 +38,12 @@ struct PendingTrash: Identifiable, Equatable {
     var siteAction: SiteAction = .trashIfStillDraft
     /// Whether the composer was showing it, so Undo can put it back there.
     var wasInComposer = false
+    /// Edits to a live post that the person cancelled. The post on the site was never touched.
+    var discardedEdits = false
 
     /// What the undo bar says.
     var label: String {
+        if discardedEdits { return "Changes discarded" }
         switch (item, siteAction) {
         case (_, .trashLive): "Post moved to the trash"
         case (.draft(let d), .leaveOnSite) where d.remoteID != nil: "Removed from NotchPress"
@@ -170,13 +173,33 @@ extension AppStore {
         }
     }
 
+    /// Cancel on a published, scheduled or private post opened in the composer: the post stays on
+    /// the site exactly as it is, and the composer goes back to a fresh post. Nothing is sent.
+    /// An untouched copy simply goes (the post can be opened again from the list); edits typed here
+    /// are discarded with Undo, so a stray click loses nothing.
+    func cancelLivePostEdit() {
+        guard draft.isLiveOnSite, !publish.isWorking, !sending.contains(draft.id) else { return }
+        let old = draft
+        superseded.removeValue(forKey: old.id)
+        if old.sync == .synced {
+            cancelPendingSave()
+            persistence.delete(old)
+            withAnimation(Motion.resize) {
+                drafts.removeAll { $0.id == old.id }
+                resetComposer()
+            }
+        } else {
+            removeLocally(old, siteAction: .leaveOnSite, discardedEdits: true)
+        }
+    }
+
     func cancelTrashConfirmation() {
         withAnimation(Motion.resize) { trashConfirmation = nil }
     }
 
     /// Takes a draft out of the list and the composer, with Undo. What happens on the site, if anything,
     /// waits until the undo window closes.
-    private func removeLocally(_ latest: Draft, siteAction: PendingTrash.SiteAction) {
+    private func removeLocally(_ latest: Draft, siteAction: PendingTrash.SiteAction, discardedEdits: Bool = false) {
         commitPendingTrash()
         let inComposer = draft.id == latest.id
         if inComposer { cancelPendingSave() }
@@ -194,7 +217,7 @@ extension AppStore {
                 publish = .idle
                 approvalDraftID = nil
             }
-            pendingTrash = PendingTrash(item: .draft(latest), siteAction: siteAction, wasInComposer: inComposer)
+            pendingTrash = PendingTrash(item: .draft(latest), siteAction: siteAction, wasInComposer: inComposer, discardedEdits: discardedEdits)
         }
         scheduleTrashCommit()
     }
